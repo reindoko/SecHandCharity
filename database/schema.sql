@@ -20,14 +20,14 @@ CREATE TABLE public.user_profiles (
 CREATE TABLE public.items (
   id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
   donor_id uuid NOT NULL,
-  title character varying,
-  description character varying,
-  location character varying,
-  item_type character varying,
-  condition_type character varying,
-  delivery_type character varying,
+  title character varying NOT NULL,
+  description character varying NOT NULL,
+  location character varying NOT NULL,
+  item_type character varying NOT NULL,
+  condition_type character varying NOT NULL,
+  delivery_type character varying NOT NULL,
   photo_urls ARRAY,
-  status character varying DEFAULT 'drafted'::character varying,
+  status character varying NOT NULL DEFAULT 'drafted'::character varying,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT items_pkey PRIMARY KEY (id),
   CONSTRAINT items_donor_id_fkey FOREIGN KEY (donor_id) REFERENCES public.user_profiles(id)
@@ -45,9 +45,12 @@ CREATE TABLE public.reviews (
 );
 CREATE TABLE public.chatrooms (
   id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
-  donor_id uuid NOT NULL,
-  recipient_id uuid NOT NULL,
+  donor_id uuid,
+  recipient_id uuid,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
+  is_group boolean NOT NULL DEFAULT false,
+  name character varying,
+  created_by uuid,
   CONSTRAINT chatrooms_pkey PRIMARY KEY (id),
   CONSTRAINT chatrooms_donor_id_fkey FOREIGN KEY (donor_id) REFERENCES public.user_profiles(id),
   CONSTRAINT chatrooms_recipient_id_fkey FOREIGN KEY (recipient_id) REFERENCES public.user_profiles(id)
@@ -125,5 +128,34 @@ CREATE TABLE public.saved_categories (
   name character varying NOT NULL,
   CONSTRAINT saved_categories_pkey PRIMARY KEY (id),
   CONSTRAINT saved_categories_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.user_profiles(id)
+);
+CREATE TABLE public.chatroom_members (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  chatroom_id bigint NOT NULL,
+  user_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  last_read_at timestamp with time zone,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT chatroom_members_pkey PRIMARY KEY (id),
+  CONSTRAINT chatroom_members_chatroom_id_fkey FOREIGN KEY (chatroom_id) REFERENCES public.chatrooms(id),
+  CONSTRAINT chatroom_members_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.user_profiles(id)
+);
+CREATE TABLE public.friendships (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  requester_id uuid NOT NULL,
+  addressee_id uuid NOT NULL,
+  status character varying NOT NULL DEFAULT 'Pending'::character varying,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT friendships_pkey PRIMARY KEY (id),
+  CONSTRAINT friendships_requester_id_fkey FOREIGN KEY (requester_id) REFERENCES public.user_profiles(id),
+  CONSTRAINT friendships_addressee_id_fkey FOREIGN KEY (addressee_id) REFERENCES public.user_profiles(id)
+);
+CREATE TABLE public.contact_remarks (
+  owner_id uuid NOT NULL,
+  target_id uuid NOT NULL,
+  remark text NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT contact_remarks_pkey PRIMARY KEY (owner_id, target_id),
+  CONSTRAINT contact_remarks_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.user_profiles(id),
+  CONSTRAINT contact_remarks_target_id_fkey FOREIGN KEY (target_id) REFERENCES public.user_profiles(id)
 );
 */
