@@ -177,6 +177,7 @@
     text-align: center;
     box-shadow: 0 0 0 2px #fff;
 }
+.badge[hidden] { display: none; }
 
 /* 圆形头像 / Round avatar */
 .avatar {
@@ -480,7 +481,6 @@
 
 /* ---------- 好友 & 备注 / Friends & remarks ---------- */
 .friends-btn { position: relative; }
-.badge[hidden] { display: none; }
 
 /* 聊天顶部右侧的按钮 / Buttons on the right of the chat header */
 .chat-head-actions { margin-left: auto; display: flex; gap: 8px; }

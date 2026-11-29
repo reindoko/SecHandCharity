@@ -180,7 +180,12 @@ async function openConversation(event) {
     if (!conversation) {
       const { data, error } = await supabaseClient
         .from("chatrooms")
-        .insert({ donor_id: profileId, recipient_id: viewer.id })
+        .insert({
+          is_group: false,
+          donor_id: profileId,
+          recipient_id: viewer.id,
+          created_by: viewer.id,
+        })
         .select("id")
         .single();
 
@@ -189,6 +194,12 @@ async function openConversation(event) {
         if (!conversation) throw error;
       } else {
         conversation = data;
+        const { error: memberError } = await supabaseClient
+          .from("chatroom_members")
+          .insert({ chatroom_id: conversation.id, user_id: viewer.id, last_read_at: null });
+        if (memberError) {
+          console.warn("Could not add member row from profile:", memberError.message);
+        }
       }
     }
 

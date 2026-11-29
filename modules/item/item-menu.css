@@ -13,8 +13,6 @@
   --pagination-ink-dark: #3a403a;
   --empty-ink-muted: #4b524b;
   --muted-grey: #555b55;
-  --dropdown-border-grey: #555555;
-  --dropdown-option-ink: #111111;
 
   --glass-white-high: rgba(255, 255, 255, 0.88);
   --glass-white-secondary: rgba(255, 255, 255, 0.85);
@@ -26,7 +24,6 @@
 
   --shadow-black-card: rgba(0, 0, 0, 0.04);
   --shadow-black-box: rgba(0, 0, 0, 0.06);
-  --shadow-black-menu: rgba(0, 0, 0, 0.14);
   --border-black-thumb: rgba(0, 0, 0, 0.1);
   --border-black-subtle: rgba(0, 0, 0, 0.14);
   --border-black-pill: rgba(0, 0, 0, 0.18);
@@ -35,7 +32,6 @@
   --hover-green: #357f38;
   --title-green: #2b562b;
   --shadow-btn-green: rgba(67, 154, 70, 0.22);
-  --focus-ring-green: rgba(67, 154, 70, 0.22);
   --hover-option-green-bg: rgba(148, 179, 117, 0.25);
   --page-btn-hover-border: rgba(43, 86, 43, 0.35);
 
@@ -140,8 +136,7 @@
   transition: background-color 0.15s ease;
 }
 
-.item-row-card:hover,
-.item-row-card:has(.status-dropdown.is-open) {
+.item-row-card:hover {
   z-index: 20;
   background: var(--glass-white-high);
 }
@@ -204,22 +199,17 @@
   text-overflow: ellipsis;
 }
 
-/* Custom status dropdown in the location-menu style */
+/* Status pill */
 .item-status-col {
   display: flex;
   align-items: center;
-}
-
-.status-dropdown {
-  position: relative;
-  width: 100%;
 }
 
 .status-dropdown-trigger {
   width: 100%;
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 8px;
   padding: 6px 14px;
   border-radius: 999px;
@@ -227,17 +217,11 @@
   font-size: 0.8rem;
   font-weight: 700;
   line-height: 1.2;
-  cursor: pointer;
-  transition: filter 0.15s ease, box-shadow 0.15s ease;
 }
 
-.status-dropdown-trigger:hover {
-  filter: brightness(0.97);
-}
-
-.status-dropdown-trigger:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--focus-ring-green);
+.status-dropdown-trigger--static {
+  cursor: default;
+  user-select: none;
 }
 
 .status-dropdown-trigger--available {
@@ -258,62 +242,6 @@
 .status-dropdown-trigger--completed {
   background: var(--status-completed-bg);
   color: var(--white);
-}
-
-.status-dropdown-caret {
-  flex-shrink: 0;
-  transition: transform 0.15s ease;
-}
-
-.status-dropdown.is-open .status-dropdown-caret {
-  transform: rotate(180deg);
-}
-
-.status-dropdown-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  min-width: 100%;
-  width: max-content;
-  max-height: 190px;
-  overflow-y: auto;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px;
-  border-radius: 16px;
-  border: 1.5px solid var(--dropdown-border-grey);
-  background-color: var(--white);
-  box-shadow: 0 10px 24px var(--shadow-black-menu);
-}
-
-.status-dropdown-option {
-  all: unset;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  padding: 7px 12px;
-  border-radius: 10px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--dropdown-option-ink);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.status-dropdown-option:hover,
-.status-dropdown-option:focus-visible {
-  background-color: var(--hover-option-green-bg);
-}
-
-.status-dropdown-option.is-selected {
-  font-weight: 700;
-  color: var(--title-green);
 }
 
 .item-tags {
@@ -459,10 +387,6 @@
   .item-status-col,
   .item-tags {
     grid-column: 1 / -1;
-  }
-
-  .status-dropdown {
-    width: auto;
   }
 
   .status-dropdown-trigger {

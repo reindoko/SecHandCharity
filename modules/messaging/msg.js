@@ -2,22 +2,14 @@
 // 消息模块 / Messaging module
 // C 发送 · R 查看 · U 编辑 · D 删除 + 图片附件 + 群聊 + 未读数
 // Send · View · Edit · Delete + image attachments + group chat + unread counts
-//
-// 用到的数据表 / Tables used:
-//   user_profiles    (id, username, avatar_url)
-//   items            (id, donor_id, title, location, photo_urls)
-//   chatrooms        (id, donor_id, recipient_id, is_group, name, created_by, created_at)
-//   chatroom_members (chatroom_id, user_id, last_read_at)      ← 群成员 + 已读位置
-//   friendships      (id, requester_id, addressee_id, status)  ← 好友 (pending / accepted)
-//   contact_remarks  (owner_id, target_id, remark)             ← 我给别人起的备注
-//   messages         (id, chatroom_id, sender_id, item_id, message, image_url, edited_at, created_at)
-// 图片存放 / Image storage: Supabase Storage bucket "media" (messages/ folder)
 // =====================================================================
 import { supabaseClient } from "/assets/js/supabase-client.js";
 
-const BUCKET = "media";      // 图片 bucket 名字 / storage bucket name
-const MAX_IMAGE_MB = 5;      // 图片大小上限 (MB) / max image size in MB
+const BUCKET = "media";
+const MAX_IMAGE_MB = 5;
 const BASE_TITLE = "SecHandCharity";
+const STATUS_PENDING = "Pending";
+const STATUS_ACCEPTED = "Accepted";
 
 // ---------- 页面元素 / DOM elements ----------
 const $ = (id) => document.getElementById(id);
@@ -72,24 +64,22 @@ const leaveGroupBtn = $("leaveGroupBtn");
 const closeGroupInfo = $("closeGroupInfo");
 
 // ---------- 状态 / State ----------
-let me = null;                 // 当前登录用户 / current logged-in user
-let rooms = [];                // 我所在的聊天室（私聊 + 群聊） / rooms I belong to (1-on-1 + groups)
-let messages = [];             // 所有消息（旧→新） / all messages (oldest → newest)
-let active = null;             // 当前打开的聊天室；id 为 null = 还没保存的新私聊 / open room; id === null = unsaved draft
-let editingId = null;          // 正在编辑的消息 id / id of the message being edited
-let pendingItemId = null;      // 要附带的物品 id（来自 ?item=） / item to attach (from ?item=)
-let pendingImage = null;       // 已选择但还没发送的图片 / picked image not yet sent
-let sending = false;           // 防止重复点击 / prevents double clicks
-let reads = new Map();         // 聊天室 id → 我最后读到的时间 / room id → my last_read_at
-let members = new Map();       // 群聊 id → 成员 id 数组 / group id → member ids
-let friendships = [];          // 我相关的好友记录 / friendship rows involving me
-let remarks = new Map();       // 用户 id → 我给他的备注 / user id → my remark for them
-const profiles = new Map();    // 用户资料缓存 / user profile cache
-const items = new Map();       // 物品资料缓存 / item cache
+let me = null;
+let rooms = [];
+let messages = [];
+let active = null;
+let editingId = null;
+let pendingItemId = null;
+let pendingImage = null;
+let sending = false;
+let reads = new Map();
+let members = new Map();
+let friendships = [];
+let remarks = new Map();
+const profiles = new Map();
+const items = new Map();
 
 // ---------- 工具函数 / Helpers ----------
-
-// 转义 HTML，防止 XSS / Escape HTML to prevent XSS
 const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -97,19 +87,16 @@ const nameOf = (id) => profiles.get(id)?.username || "Unknown user";
 const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 const ts = (s) => (s ? Date.parse(s) : 0);
 
-// 私聊返回对方 id；群聊没有“对方” / 1-on-1: the other person's id; groups have none
-const partnerId = (room) => (room.is_group ? null : room.donor_id === me.id ? room.recipient_id : room.donor_id);
-const displayName = (id) => remarks.get(id) || nameOf(id);   // 有备注先显示备注 / remark first
+const partnerId = (room) => (!room || room.is_group ? null : room.donor_id === me.id ? room.recipient_id : room.donor_id);
+const displayName = (id) => remarks.get(id) || nameOf(id);
 const roomName = (room) => (room.is_group ? room.name || "Group" : displayName(partnerId(room)));
 
-// 头像 HTML：有图用图，没有就用缩写 / Avatar HTML: image if available, otherwise initials
 function avatarHTML(id) {
     const p = profiles.get(id);
     return p?.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : esc(initials(nameOf(id)));
 }
 const roomAvatarHTML = (room) => (room.is_group ? "👥" : avatarHTML(partnerId(room)));
 
-// 时间格式：今天显示时间，一周内显示星期，否则显示日期
 function formatTime(iso) {
     const d = new Date(iso);
     const now = new Date();
@@ -120,14 +107,13 @@ function formatTime(iso) {
         : d.toLocaleDateString([], { day: "numeric", month: "short" });
 }
 
-// photo_urls 是文字栏位：可能是单个链接、逗号分隔，或 JSON 数组；取第一张
 function firstPhoto(photo_urls) {
     if (!photo_urls) return "";
     try {
         const v = JSON.parse(photo_urls);
         if (Array.isArray(v)) return v[0] || "";
         if (typeof v === "string") return v;
-    } catch { /* 不是 JSON / not JSON */ }
+    } catch { /* not JSON */ }
     return String(photo_urls).split(",")[0].trim();
 }
 
@@ -135,7 +121,6 @@ const roomMessages = (roomId) => messages.filter((m) => m.chatroom_id === roomId
 const lastMessage = (roomId) => { const l = roomMessages(roomId); return l[l.length - 1] || null; };
 const previewText = (m) => (m.message ? m.message : m.image_url ? "📷 Photo" : "");
 
-// 列表预览：群聊前面加发送者名字 / Preview text; groups get a sender prefix
 function listPreview(room, m) {
     const base = previewText(m);
     if (!room.is_group) return base;
@@ -143,34 +128,41 @@ function listPreview(room, m) {
 }
 
 // ---------- 未读 / Unread ----------
-
-// 未读数量：别人发的、晚于我最后阅读时间的消息
 function unreadCount(room) {
     if (room.id === null) return 0;
     const since = ts(reads.get(room.id));
     return roomMessages(room.id).filter((m) => m.sender_id !== me.id && ts(m.created_at) > since).length;
 }
 
-// 标记已读：把“最后阅读时间”推到最新一条消息（只在页面可见时）
-function markRead(room) {
+async function markRead(room) {
     if (!room || room.id === null || document.visibilityState !== "visible") return;
     const last = lastMessage(room.id);
     if (!last || ts(last.created_at) <= ts(reads.get(room.id))) return;
 
     reads.set(room.id, last.created_at);
-    renderList();   // 徽章立刻消失 / badge disappears right away
+    renderList();
 
-    supabaseClient
+    const { data: updated, error } = await supabaseClient
         .from("chatroom_members")
         .update({ last_read_at: last.created_at })
         .eq("chatroom_id", room.id)
         .eq("user_id", me.id)
-        .then(({ error }) => { if (error) console.error("markRead:", error.message); });
+        .select("chatroom_id");
+
+    if (error) {
+        console.error("markRead:", error.message);
+        return;
+    }
+
+    if (!updated || updated.length === 0) {
+        const { error: insErr } = await supabaseClient
+            .from("chatroom_members")
+            .insert({ chatroom_id: room.id, user_id: me.id, last_read_at: last.created_at });
+        if (insErr) console.error("markRead insert:", insErr.message);
+    }
 }
 
 // ---------- 读取数据 (R) / Load data ----------
-
-// 读取用户资料（只读还没缓存的） / Load user profiles not cached yet
 async function loadProfiles(ids) {
     const missing = [...new Set(ids)].filter((id) => id && !profiles.has(id));
     if (!missing.length) return;
@@ -183,7 +175,6 @@ async function loadProfiles(ids) {
     missing.forEach((id) => { if (!profiles.has(id)) profiles.set(id, { id, username: "Unknown user" }); });
 }
 
-// 读取物品（用于物品卡片） / Load an item (for the item card)
 async function loadItem(id) {
     if (!id) return null;
     if (items.has(id)) return items.get(id);
@@ -196,7 +187,21 @@ async function loadItem(id) {
     return data || null;
 }
 
-// 读取我的所有聊天室（私聊 + 群聊）和消息 / Load all my rooms (1-on-1 + groups) and messages
+async function loadGroupMembers(groups) {
+    if (!groups.length) return;
+    const gm = await supabaseClient
+        .from("chatroom_members")
+        .select("chatroom_id, user_id")
+        .in("chatroom_id", groups.map((x) => x.id));
+    if (gm.error) { console.error("group members:", gm.error.message); return; }
+    const next = new Map();
+    (gm.data || []).forEach((x) => {
+        if (!next.has(x.chatroom_id)) next.set(x.chatroom_id, []);
+        next.get(x.chatroom_id).push(x.user_id);
+    });
+    next.forEach((ids, roomId) => members.set(roomId, ids));
+}
+
 async function loadRoomsAndMessages() {
     const [one, mem] = await Promise.all([
         supabaseClient.from("chatrooms").select("*").or(`donor_id.eq.${me.id},recipient_id.eq.${me.id}`),
@@ -209,23 +214,13 @@ async function loadRoomsAndMessages() {
     rooms = (one.data || []).filter((r) => !r.is_group);
     members = new Map();
 
-    // 我参加的群聊 / groups I belong to
     const memberRoomIds = (mem.data || []).map((x) => x.chatroom_id);
     if (memberRoomIds.length) {
         const g = await supabaseClient.from("chatrooms").select("*").in("id", memberRoomIds).eq("is_group", true);
         if (g.error) console.error("groups:", g.error.message);
         const groups = g.data || [];
         rooms.push(...groups);
-        if (groups.length) {
-            const gm = await supabaseClient
-                .from("chatroom_members")
-                .select("chatroom_id, user_id")
-                .in("chatroom_id", groups.map((x) => x.id));
-            (gm.data || []).forEach((x) => {
-                if (!members.has(x.chatroom_id)) members.set(x.chatroom_id, []);
-                members.get(x.chatroom_id).push(x.user_id);
-            });
-        }
+        await loadGroupMembers(groups);
     }
 
     if (rooms.length) {
@@ -243,11 +238,9 @@ async function loadRoomsAndMessages() {
 }
 
 // ---------- 画面渲染 / Render ----------
-
-// 左边列表要显示的聊天室，按最新消息排序
 function listRooms() {
     const all = [...rooms];
-    if (active && active.id === null) all.push(active);   // 还没保存的新聊天 / unsaved draft chat
+    if (active && active.id === null) all.push(active);
     return all.sort((a, b) => {
         const ta = lastMessage(a.id)?.created_at || a.created_at || "9999";
         const tb = lastMessage(b.id)?.created_at || b.created_at || "9999";
@@ -257,13 +250,11 @@ function listRooms() {
 
 const isActive = (room) => active && (room === active || (room.id !== null && room.id === active.id));
 
-// 画左边的聊天列表（含搜索过滤、未读徽章） / Render the left list (search filter + unread badges)
 function renderList() {
     const q = chatSearch.value.trim().toLowerCase();
     const rows = listRooms().filter((r) =>
         (roomName(r) + " " + (r.is_group ? "" : nameOf(partnerId(r)))).toLowerCase().includes(q));
 
-    // 标签页标题显示总未读数 / total unread in the tab title
     const total = rooms.reduce((n, r) => n + unreadCount(r), 0);
     document.title = (total ? `(${total}) ` : "") + BASE_TITLE;
 
@@ -287,7 +278,6 @@ function renderList() {
     }).join("");
 }
 
-// 画右边的聊天内容 / Render the right chat view
 async function renderChat() {
     if (!active) {
         chatEmpty.hidden = false;
@@ -301,12 +291,11 @@ async function renderChat() {
 
     const thread = active.id !== null ? roomMessages(active.id) : [];
     await Promise.all([...new Set(thread.map((m) => m.item_id).filter(Boolean))].map(loadItem));
-    await loadProfiles(thread.map((m) => m.sender_id));   // 群聊需要发送者名字 / group chats need sender names
+    await loadProfiles(thread.map((m) => m.sender_id));
 
     let lastItem = null;
     let html = "";
 
-    // 从物品页进来的新聊天：发送前先预览物品卡片
     if (active.id === null && pendingItemId) {
         await loadItem(pendingItemId);
         html += itemCardHTML(items.get(pendingItemId), true);
@@ -339,11 +328,9 @@ async function renderChat() {
 
     messageArea.innerHTML = html;
     messageArea.scrollTop = messageArea.scrollHeight;
-    markRead(active);   // 正在看这个聊天，所以标记为已读 / I'm looking at this chat, so mark it read
+    await markRead(active);
 }
 
-// 聊天顶部：头像、名字（含备注）、好友 / 备注按钮
-// Chat header: avatar, name (with remark), friend / remark buttons
 function renderChatHead() {
     if (!active) return;
     chatAvatar.innerHTML = roomAvatarHTML(active);
@@ -371,7 +358,6 @@ function renderChatHead() {
     remarkBtn.textContent = remarks.has(pid) ? "✏️ Edit remark" : "✏️ Remark";
 }
 
-// 物品卡片 HTML / Item card HTML
 function itemCardHTML(it, mine) {
     if (!it) return "";
     const img = firstPhoto(it.photo_urls);
@@ -382,7 +368,6 @@ function itemCardHTML(it, mine) {
     </div>`;
 }
 
-// 图片加载完后再滚到底部 / Scroll to bottom again after images load
 messageArea.addEventListener("load", (e) => {
     if (e.target.classList?.contains("chat-image")) messageArea.scrollTop = messageArea.scrollHeight;
 }, true);
@@ -392,7 +377,8 @@ async function openRoom(room) {
     active = room;
     stopEditing();
     clearImage();
-    await loadProfiles([partnerId(room)]);
+    const pid = partnerId(room);
+    if (pid) await loadProfiles([pid]);
     renderList();
     await renderChat();
     messageInput.focus();
@@ -442,18 +428,37 @@ async function uploadImage(file) {
 }
 
 // ---------- 发送 (C) / 编辑 (U) ----------
-
-// 新私聊在发第一条消息时才真正创建聊天室 / A new 1-on-1 room is only created on the first message
 async function ensureRoomSaved() {
     if (active.id !== null) return true;
+
+    const pid = partnerId(active);
+    const existing = findRoomWith(pid);
+    if (existing) {
+        active = existing;
+        return true;
+    }
+
     const { data, error } = await supabaseClient
         .from("chatrooms")
-        .insert({ donor_id: active.donor_id, recipient_id: active.recipient_id })
+        .insert({
+            is_group: false,
+            donor_id: active.donor_id,
+            recipient_id: active.recipient_id,
+            created_by: me.id,
+        })
         .select()
         .single();
     if (error) { alert("Could not start chat: " + error.message); return false; }
+
+    const memberRows = [
+        { chatroom_id: data.id, user_id: me.id, last_read_at: null },
+        ...(pid && pid !== me.id ? [{ chatroom_id: data.id, user_id: pid, last_read_at: null }] : []),
+    ];
+    const { error: memErr } = await supabaseClient.from("chatroom_members").insert(memberRows);
+    if (memErr) console.error("ensureRoomSaved members:", memErr.message);
+
     rooms.push(data);
-    reads.set(data.id, null);   // 数据库触发器已自动加入成员 / DB trigger already added both members
+    reads.set(data.id, null);
     active = data;
     return true;
 }
@@ -470,7 +475,6 @@ messageForm.addEventListener("submit", async (e) => {
     const text = messageInput.value.trim();
 
     if (editingId) {
-        // ----- 保存编辑 / Save an edit -----
         if (!text) return;
         setSending(true);
         const { data, error } = await supabaseClient
@@ -485,7 +489,6 @@ messageForm.addEventListener("submit", async (e) => {
         messages = messages.map((m) => (m.id === data.id ? data : m));
         stopEditing();
     } else {
-        // ----- 发送新消息 / Send a new message -----
         if (!text && !pendingImage) return;
         setSending(true);
         try {
@@ -527,21 +530,17 @@ function stopEditing() {
 cancelEdit.addEventListener("click", stopEditing);
 
 // ---------- 好友 & 备注 / Friends & remarks ----------
-
-// 这条好友记录里“另一个人”的 id / The other person's id in a friendship row
 const otherOf = (f) => (f.requester_id === me.id ? f.addressee_id : f.requester_id);
 const friendRowOf = (id) => friendships.find((f) => otherOf(f) === id);
-const friendIds = () => friendships.filter((f) => f.status === "accepted").map(otherOf);
+const friendIds = () => friendships.filter((f) => f.status === STATUS_ACCEPTED).map(otherOf);
 
-// 和某人的关系：none 没关系 / sent 我已申请 / received 对方申请了我 / friends 已是好友
 function friendStatus(id) {
     const f = friendRowOf(id);
     if (!f) return "none";
-    if (f.status === "accepted") return "friends";
+    if (f.status === STATUS_ACCEPTED) return "friends";
     return f.requester_id === me.id ? "sent" : "received";
 }
 
-// 读取好友记录和我的备注 / Load friendships and my remarks
 async function loadFriends() {
     const [f, r] = await Promise.all([
         supabaseClient.from("friendships").select("*").or(`requester_id.eq.${me.id},addressee_id.eq.${me.id}`),
@@ -554,14 +553,12 @@ async function loadFriends() {
     await loadProfiles(friendships.map(otherOf));
 }
 
-// 好友按钮上的红点：收到的待处理申请数 / Badge on the friends button: incoming pending requests
 function updateFriendsBadge() {
-    const n = friendships.filter((f) => f.status === "pending" && f.addressee_id === me.id).length;
+    const n = friendships.filter((f) => f.status === STATUS_PENDING && f.addressee_id === me.id).length;
     friendsBadge.hidden = !n;
     friendsBadge.textContent = n > 99 ? "99+" : n;
 }
 
-// 好友 / 备注有变化后，刷新所有相关画面 / Refresh every view that depends on friends / remarks
 function refreshFriendUI() {
     updateFriendsBadge();
     if (friendsDialog.open) renderFriends();
@@ -570,14 +567,13 @@ function refreshFriendUI() {
     renderChatHead();
 }
 
-// 发送好友申请（对方已经申请过我，就直接接受） / Send a request (accept if they already asked me)
 async function sendFriendRequest(id) {
     const st = friendStatus(id);
     if (st === "friends" || st === "sent") return;
     if (st === "received") return acceptRequest(friendRowOf(id));
     const { data, error } = await supabaseClient
         .from("friendships")
-        .insert({ requester_id: me.id, addressee_id: id })
+        .insert({ requester_id: me.id, addressee_id: id, status: STATUS_PENDING })
         .select()
         .single();
     if (error) return alert("Could not send request: " + error.message);
@@ -585,12 +581,11 @@ async function sendFriendRequest(id) {
     refreshFriendUI();
 }
 
-// 接受好友申请 / Accept a request
 async function acceptRequest(f) {
     if (!f) return;
     const { data, error } = await supabaseClient
         .from("friendships")
-        .update({ status: "accepted" })
+        .update({ status: STATUS_ACCEPTED })
         .eq("id", f.id)
         .select()
         .single();
@@ -599,7 +594,6 @@ async function acceptRequest(f) {
     refreshFriendUI();
 }
 
-// 拒绝 / 取消申请 / 删除好友（都是删除这条记录） / Decline, cancel or unfriend (all delete the row)
 async function removeFriendship(f, confirmText) {
     if (!f) return;
     if (confirmText && !confirm(confirmText)) return;
@@ -609,7 +603,6 @@ async function removeFriendship(f, confirmText) {
     refreshFriendUI();
 }
 
-// 设置 / 修改 / 删除备注（留空 = 删除） / Set, change or remove a remark (empty = remove)
 async function editRemark(id) {
     const input = prompt(`Remark for ${nameOf(id)} (leave empty to remove):`, remarks.get(id) || "");
     if (input === null) return;
@@ -628,7 +621,6 @@ async function editRemark(id) {
     refreshFriendUI();
 }
 
-// 聊天顶部的两个按钮 / The two buttons in the chat header
 remarkBtn.addEventListener("click", () => {
     if (active && !active.is_group) editRemark(partnerId(active));
 });
@@ -636,14 +628,12 @@ friendBtn.addEventListener("click", () => {
     if (active && !active.is_group) sendFriendRequest(partnerId(active));
 });
 
-// 从好友列表直接打开聊天 / Open a chat straight from the friends list
 function chatWith(id) {
     friendsDialog.close();
     pendingItemId = null;
     openRoom(findRoomWith(id) || { id: null, is_group: false, donor_id: id, recipient_id: me.id });
 }
 
-// 好友弹窗 / Friends dialog
 friendsBtn.addEventListener("click", () => {
     friendSearch.value = "";
     friendSearchResults = [];
@@ -667,14 +657,13 @@ function friendItem(id, buttons) {
 }
 
 function renderFriends() {
-    // 搜索框有内容时，显示搜索结果 / when the search box has text, show search results
     if (friendSearch.value.trim().length >= 2) {
         friendsBody.innerHTML = renderSearchResults();
         return;
     }
-    const incoming = friendships.filter((f) => f.status === "pending" && f.addressee_id === me.id);
-    const outgoing = friendships.filter((f) => f.status === "pending" && f.requester_id === me.id);
-    const accepted = friendships.filter((f) => f.status === "accepted");
+    const incoming = friendships.filter((f) => f.status === STATUS_PENDING && f.addressee_id === me.id);
+    const outgoing = friendships.filter((f) => f.status === STATUS_PENDING && f.requester_id === me.id);
+    const accepted = friendships.filter((f) => f.status === STATUS_ACCEPTED);
     let html = "";
 
     if (incoming.length) {
@@ -722,7 +711,7 @@ friendsBody.addEventListener("click", (e) => {
 });
 
 // ---------- 新建群组（只能拉好友） / New group (friends only) ----------
-const picked = new Set();     // 已勾选的用户 id / ticked user ids
+const picked = new Set();
 
 newGroupBtn.addEventListener("click", () => {
     groupName.value = "";
@@ -760,7 +749,7 @@ groupUsers.addEventListener("change", (e) => {
 
 createGroupBtn.addEventListener("click", async () => {
     const name = groupName.value.trim();
-    const chosen = [...picked].filter((id) => friendIds().includes(id));   // 再确认一次都是好友 / re-check they are friends
+    const chosen = [...picked].filter((id) => friendIds().includes(id));
     if (!name) { groupError.textContent = "Please enter a group name."; return; }
     if (chosen.length < 1) { groupError.textContent = "Pick at least one friend."; return; }
     groupError.textContent = "";
@@ -793,11 +782,10 @@ createGroupBtn.addEventListener("click", async () => {
 });
 
 // ---------- 搜索陌生人加好友 / Search people to add as friends ----------
-let friendSearchResults = [];   // 搜索结果 / search results
-let friendSearchError = "";     // 搜索出错信息 / search error text
+let friendSearchResults = [];
+let friendSearchError = "";
 let friendSearchTimer = null;
 
-// 输入后等 0.3 秒再搜索，避免每按一个键就请求一次 / debounce: wait 0.3 s after typing
 friendSearch.addEventListener("input", () => {
     clearTimeout(friendSearchTimer);
     friendSearchTimer = setTimeout(runFriendSearch, 300);
@@ -806,12 +794,12 @@ friendSearch.addEventListener("input", () => {
 async function runFriendSearch() {
     const q = friendSearch.value.trim();
     friendSearchError = "";
-    if (q.length < 2) {            // 至少 2 个字才搜索 / need at least 2 characters
+    if (q.length < 2) {
         friendSearchResults = [];
         renderFriends();
         return;
     }
-    const safe = q.replace(/[\\%_]/g, "\\$&");   // 转义通配符 / escape wildcard characters
+    const safe = q.replace(/[\\%_]/g, "\\$&");
     const { data, error } = await supabaseClient
         .from("user_profiles")
         .select("id, username, avatar_url")
@@ -819,7 +807,7 @@ async function runFriendSearch() {
         .neq("id", me.id)
         .order("username")
         .limit(20);
-    if (friendSearch.value.trim() !== q) return;   // 已经改了输入，丢弃旧结果 / input changed, drop stale results
+    if (friendSearch.value.trim() !== q) return;
     if (error) friendSearchError = "Search failed: " + error.message;
     friendSearchResults = data || [];
     friendSearchResults.forEach((p) => profiles.set(p.id, p));
@@ -841,10 +829,9 @@ function renderSearchResults() {
     }).join("");
 }
 
-// ---------- 群管理：改群名 / 踢人 / 退群 / Group management ----------
+// ---------- 群管理：改群名 / 踢人 / 退群 (Direct JS queries) ----------
 const isOwner = (room) => !!room && room.is_group && room.created_by === me.id;
 
-// 读取某个群的最新成员名单 / Load the latest member list of one group
 async function refreshGroupMembers(roomId) {
     const { data, error } = await supabaseClient
         .from("chatroom_members").select("user_id").eq("chatroom_id", roomId);
@@ -854,28 +841,14 @@ async function refreshGroupMembers(roomId) {
     await loadProfiles(ids);
 }
 
-// 读取我所有群的成员名单 / Load member lists of all my groups
-async function loadGroupMembers(groups) {
-    const gm = await supabaseClient
-        .from("chatroom_members").select("chatroom_id, user_id").in("chatroom_id", groups.map((x) => x.id));
-    if (gm.error) return;
-    const next = new Map();
-    (gm.data || []).forEach((x) => {
-        if (!next.has(x.chatroom_id)) next.set(x.chatroom_id, []);
-        next.get(x.chatroom_id).push(x.user_id);
-    });
-    next.forEach((ids, roomId) => members.set(roomId, ids));
-}
-
-// 打开群信息弹窗 / Open the group info dialog
 groupInfoBtn.addEventListener("click", async () => {
     if (!active || !active.is_group) return;
     groupInfoError.textContent = "";
     renameInput.value = active.name || "";
-    renameRow.hidden = !isOwner(active);          // 只有群主能改群名 / only the owner can rename
+    renameRow.hidden = !isOwner(active);
     groupInfoDialog.showModal();
-    renderGroupInfo();                            // 先用缓存画一次 / draw from cache first
-    await refreshGroupMembers(active.id);         // 再读最新名单 / then load the fresh list
+    renderGroupInfo();
+    await refreshGroupMembers(active.id);
     renderGroupInfo();
     renderChatHead();
 });
@@ -910,22 +883,27 @@ function renderGroupInfo() {
     }).join("");
 }
 
-// 改群名 / Rename
 renameBtn.addEventListener("click", async () => {
     const name = renameInput.value.trim();
     if (!name) { groupInfoError.textContent = "Please enter a group name."; return; }
     if (name === active.name) return;
-    const { error } = await supabaseClient.rpc("rename_group", { rid: active.id, new_name: name });
+    const { data, error } = await supabaseClient
+        .from("chatrooms")
+        .update({ name })
+        .eq("id", active.id)
+        .eq("created_by", me.id)
+        .select()
+        .single();
     if (error) { groupInfoError.textContent = "Could not rename: " + error.message; return; }
-    active.name = name;
+    const nextName = data?.name ?? name;
+    active.name = nextName;
     const r = rooms.find((x) => x.id === active.id);
-    if (r) r.name = name;
+    if (r) r.name = nextName;
     groupInfoError.textContent = "";
     renderList();
     renderChatHead();
 });
 
-// 踢人 / 加好友（在成员列表里） / Remove a member / add a member as friend
 groupMembers.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]");
     if (!b || !active) return;
@@ -934,7 +912,11 @@ groupMembers.addEventListener("click", async (e) => {
         await sendFriendRequest(uid);
     } else if (b.dataset.act === "kick") {
         if (!confirm(`Remove ${displayName(uid)} from this group?`)) return;
-        const { error } = await supabaseClient.rpc("kick_member", { rid: active.id, uid });
+        const { error } = await supabaseClient
+            .from("chatroom_members")
+            .delete()
+            .eq("chatroom_id", active.id)
+            .eq("user_id", uid);
         if (error) { groupInfoError.textContent = "Could not remove: " + error.message; return; }
         groupInfoError.textContent = "";
         members.set(active.id, (members.get(active.id) || []).filter((x) => x !== uid));
@@ -943,14 +925,39 @@ groupMembers.addEventListener("click", async (e) => {
     }
 });
 
-// 退群 / Leave the group
 leaveGroupBtn.addEventListener("click", async () => {
     if (!active || !active.is_group) return;
-    const extra = isOwner(active) ? "\nYou are the owner, so ownership will pass to another member." : "";
+    const currentMembers = members.get(active.id) || [];
+    const remaining = currentMembers.filter((id) => id !== me.id);
+    const extra = isOwner(active) && remaining.length
+        ? "\nYou are the owner, so ownership will pass to another member."
+        : "";
     if (!confirm(`Leave "${active.name || "this group"}"?${extra}`)) return;
+
     const roomId = active.id;
-    const { error } = await supabaseClient.rpc("leave_group", { rid: roomId });
-    if (error) { groupInfoError.textContent = "Could not leave: " + error.message; return; }
+    try {
+        if (isOwner(active) && remaining.length) {
+            const { error: upErr } = await supabaseClient
+                .from("chatrooms")
+                .update({ created_by: remaining[0] })
+                .eq("id", roomId)
+                .eq("created_by", me.id);
+            if (upErr) throw upErr;
+        }
+        const { data: deletedRows, error } = await supabaseClient
+            .from("chatroom_members")
+            .delete()
+            .eq("chatroom_id", roomId)
+            .eq("user_id", me.id)
+            .select("user_id");
+        if (error) throw error;
+        if (!deletedRows || deletedRows.length === 0) {
+            throw new Error("No membership row was deleted (check RLS DELETE policy on chatroom_members).");
+        }
+    } catch (err) {
+        groupInfoError.textContent = "Could not leave: " + (err.message || err);
+        return;
+    }
 
     rooms = rooms.filter((r) => r.id !== roomId);
     messages = messages.filter((m) => m.chatroom_id !== roomId);
@@ -964,8 +971,6 @@ leaveGroupBtn.addEventListener("click", async () => {
     renderChat();
 });
 
-// 定期检查：我是不是被踢了、有没有新群、成员有没有变化
-// Periodic check: was I removed, any new groups, did member lists change
 async function syncGroups() {
     if (!me) return;
     const mem = await supabaseClient.from("chatroom_members").select("chatroom_id").eq("user_id", me.id);
@@ -974,9 +979,9 @@ async function syncGroups() {
     const activeId = active && active.id !== null ? active.id : null;
 
     if ([...mine].some((id) => !rooms.some((r) => r.id === id))) {
-        await loadRoomsAndMessages();      // 有新聊天室：整体重读 / new room: full reload
+        await loadRoomsAndMessages();
     } else {
-        rooms = rooms.filter((r) => !r.is_group || mine.has(r.id));   // 去掉我已不在的群 / drop groups I am no longer in
+        rooms = rooms.filter((r) => !r.is_group || mine.has(r.id));
         const ids = new Set(rooms.map((r) => r.id));
         messages = messages.filter((m) => ids.has(m.chatroom_id));
         const groups = rooms.filter((r) => r.is_group);
@@ -984,7 +989,7 @@ async function syncGroups() {
     }
 
     const activeGone = activeId !== null && !rooms.some((r) => r.id === activeId);
-    if (activeGone) {                       // 正在看的群我已被移出 / the open group removed me
+    if (activeGone) {
         active = null;
         stopEditing();
         clearImage();
@@ -1020,7 +1025,6 @@ messageArea.addEventListener("click", (e) => {
 });
 
 // ---------- 实时更新 / Realtime ----------
-// 需要在 Supabase 里为 messages 和 chatroom_members 表打开 Realtime
 function subscribe() {
     supabaseClient
         .channel("messages-" + me.id)
@@ -1028,8 +1032,14 @@ function subscribe() {
             if (eventType === "DELETE") {
                 messages = messages.filter((m) => m.id !== o.id);
             } else {
-                // 不认识的聊天室（别人开了新私聊）：重新读取
                 if (!rooms.some((r) => r.id === n.chatroom_id)) {
+                    const { data: memCheck } = await supabaseClient
+                        .from("chatroom_members")
+                        .select("chatroom_id")
+                        .eq("chatroom_id", n.chatroom_id)
+                        .eq("user_id", me.id)
+                        .maybeSingle();
+                    if (!memCheck) return;
                     await loadRoomsAndMessages();
                     renderList();
                     if (active) renderChat();
@@ -1045,7 +1055,6 @@ function subscribe() {
             renderList();
             if (active) renderChat();
         })
-        // 有人把我拉进群 / someone added me to a group
         .on("postgres_changes",
             { event: "INSERT", schema: "public", table: "chatroom_members", filter: `user_id=eq.${me.id}` },
             async ({ new: n }) => {
@@ -1054,7 +1063,11 @@ function subscribe() {
                 renderList();
                 if (active) renderChat();
             })
-        // 群名 / 群主变化 / group renamed or owner changed
+        .on("postgres_changes",
+            { event: "DELETE", schema: "public", table: "chatroom_members", filter: `user_id=eq.${me.id}` },
+            async () => {
+                await syncGroups();
+            })
         .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chatrooms" }, ({ new: n }) => {
             const i = rooms.findIndex((r) => r.id === n.id);
             if (i < 0) return;
@@ -1063,7 +1076,6 @@ function subscribe() {
             renderList();
             renderChatHead();
         })
-        // 好友申请 / 接受 / 删除：重新读取就行 / friend request / accept / delete: just reload
         .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, async () => {
             await loadFriends();
             refreshFriendUI();
@@ -1083,10 +1095,6 @@ async function init() {
 
     await Promise.all([loadRoomsAndMessages(), loadFriends()]);
 
-    // URL 参数 / URL parameters:
-    //   msg.html?item=<物品id>     和该物品的捐赠者聊天，并附上物品卡片
-    //   msg.html?user=<用户id>     和指定用户聊天
-    //   msg.html?chatroom=<房间id> 打开已有的聊天室（私聊或群聊）
     const params = new URLSearchParams(location.search);
     const itemParam = params.get("item");
     const userParam = params.get("user");
@@ -1116,10 +1124,10 @@ async function init() {
     await renderChat();
     subscribe();
     document.addEventListener("visibilitychange", () => {
-        markRead(active);                                              // 切回标签页时清除未读 / clear unread when returning
-        if (document.visibilityState === "visible") syncGroups();      // 顺便检查群有没有变化 / and check for group changes
+        markRead(active);
+        if (document.visibilityState === "visible") syncGroups();
     });
-    setInterval(() => { if (document.visibilityState === "visible") syncGroups(); }, 30000);   // 每 30 秒检查一次 / every 30 s
+    setInterval(() => { if (document.visibilityState === "visible") syncGroups(); }, 30000);
 }
 
 init();

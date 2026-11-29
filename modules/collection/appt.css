@@ -30,6 +30,9 @@
 .main-content {
     display: flex;
     flex-direction: column;
+    width: 100%;
+    max-width: 1400px;
+    margin-inline: auto;
     height: 100vh;
     box-sizing: border-box;
     padding: 17px 28px 18px;

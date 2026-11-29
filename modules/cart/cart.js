@@ -4,7 +4,7 @@ import { ensureUserProfile } from "/modules/account/auth.js";
 const LOGIN_URL = "/modules/account/login.html";
 const CATALOGUE_URL = "/modules/catalogue/catalogue.html";
 const ITEM_DETAILS_URL = "/modules/item/item-details.html";
-const SCHEDULER_URL = "./scheduler.html";
+const SCHEDULER_URL = "/modules/collection/appt.html";
 const ITEMS_PER_PAGE = 12;
 
 const itemGrid = document.getElementById("item-grid");

@@ -345,11 +345,17 @@ async function buildFinalPhotoUrls() {
   return urls;
 }
 
-function validateForm({ requireTitle = true } = {}) {
+function validateForm({ requireAllFields = true } = {}) {
   let valid = true;
 
+  if (!thumbnailFile && !existingThumbnailUrl) {
+    setFieldError("thumbnail", "Please upload a thumbnail photo.");
+    if (valid) thumbnailDropzoneEl?.focus();
+    valid = false;
+  }
+
   const title = titleInputEl?.value.trim() || "";
-  if (requireTitle && !title) {
+  if (!title) {
     setFieldError("title", "Please enter an item title.");
     if (valid) titleInputEl?.focus();
     valid = false;
@@ -366,6 +372,54 @@ function validateForm({ requireTitle = true } = {}) {
     valid = false;
   }
 
+  if (!requireAllFields) {
+    if (!valid) {
+      setFieldError("form", "Please add a thumbnail photo and title before saving a draft.");
+    }
+    return valid;
+  }
+
+  if (!description) {
+    setFieldError("description", "Please enter an item description.");
+    if (valid) descriptionInputEl?.focus();
+    valid = false;
+  }
+
+  const location = locationInputEl?.value.trim() || "";
+  if (!location) {
+    setFieldError("location", "Please enter or select a location.");
+    if (valid) locationInputEl?.focus();
+    valid = false;
+  }
+
+  if (!selectedCategories.item_type) {
+    setFieldError("item_type", "Please select an item category.");
+    if (valid) {
+      document.querySelector('[data-category-dropdown="item_type"] .category-trigger')?.focus();
+    }
+    valid = false;
+  }
+
+  if (!selectedCategories.condition_type) {
+    setFieldError("condition_type", "Please select a condition.");
+    if (valid) {
+      document.querySelector('[data-category-dropdown="condition_type"] .category-trigger')?.focus();
+    }
+    valid = false;
+  }
+
+  if (!selectedCategories.delivery_type) {
+    setFieldError("delivery_type", "Please select a delivery method.");
+    if (valid) {
+      document.querySelector('[data-category-dropdown="delivery_type"] .category-trigger')?.focus();
+    }
+    valid = false;
+  }
+
+  if (!valid) {
+    setFieldError("form", "Please complete all required fields before saving.");
+  }
+
   return valid;
 }
 
@@ -373,9 +427,8 @@ async function handleSave({ targetStatus }) {
   if (isSubmitting || !currentUser) return;
   clearAllErrors();
 
-  const isValid = validateForm({
-    requireTitle: targetStatus.trim().toLowerCase() !== "drafted",
-  });
+  const isDraft = targetStatus.trim().toLowerCase() === "drafted";
+  const isValid = validateForm({ requireAllFields: !isDraft });
   if (!isValid) return;
 
   setBusy(true);
@@ -383,7 +436,7 @@ async function handleSave({ targetStatus }) {
   try {
     const photoUrls = await buildFinalPhotoUrls();
     const payload = {
-      title: titleInputEl?.value.trim() || "Untitled Draft",
+      title: titleInputEl?.value.trim() || "",
       description: descriptionInputEl?.value.trim() || "",
       location: locationInputEl?.value.trim() || "",
       item_type: selectedCategories.item_type,

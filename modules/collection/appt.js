@@ -2,8 +2,8 @@
 // 预约取货模块 / Schedule Pickup module
 //
 // 功能 / What it does:
-//   左边  显示购物车里的物品（用产品照片），全部都会预约
-//         Left   shows the items in the cart (with their product photos); all of them are booked
+//   左边  显示购物车里选中的物品（用产品照片），全部都会预约
+//         Left   shows the selected items from the cart (with their product photos); all of them are booked
 //   右边  输入准确地址（边打边出建议），选好后 Google 地图上会放一个图钉；
 //         也可以点地图、拖动图钉微调，或者用“我的当前位置”
 //         Right  type an exact address (suggestions appear as you type) and a pin is dropped on the Google map;
@@ -14,10 +14,10 @@
 //         Buttons Reserve = confirm the booking; Cancel = leave without booking
 //
 // Reserve 之后 / After Reserve:
-//   每一位捐赠者会创建一个预约（状态 pending，等捐赠者批准），并保存图钉的经纬度，
+//   每一位捐赠者会创建一个预约（状态 pending，等捐赠者批准），并把图钉坐标放进 location 里，
 //   物品从购物车移除，然后跳到预约页面的 “My bookings”。
 //   One appointment is created per donor (status pending, waiting for the donor's approval) with the pin's
-//   latitude / longitude saved, the items leave the cart, then you land on "My bookings".
+//   coordinates put into location, the items leave the cart, then you land on "My bookings".
 //
 // 地图 / Map: Google Maps JavaScript API
 // 地址建议 / Suggestions: Places API (New) — AutocompleteSuggestion
@@ -26,12 +26,13 @@
 // 用到的数据表 / Tables used:
 //   cart_items        (id, user_id, item_id)
 //   items             (id, donor_id, title, location, photo_urls)
-//   appointments      (id, donor_id, recipient_id, location, latitude, longitude, date, time, status)
+//   appointments      (id, donor_id, recipient_id, location, date, time, status)
 //   appointment_items (id, appointment_id, item_id)
 //   user_profiles     (id, username)
 //
-// 网址参数 / URL parameter:
-//   schedule.html?donor=<用户id>   只预约这位捐赠者的物品 / only schedule this donor's items
+// 网址参数 / URL parameters:
+//   appt.html?items=18,23,5           只预约选中的物品 id / only schedule the selected item IDs
+//   appt.html?items=18,23,5&donor=<id> 可选：再按捐赠者过滤 / optional: also filter by donor
 // =====================================================================
 import { supabaseClient } from "/assets/js/supabase-client.js";
 
@@ -64,7 +65,7 @@ const reserveBtn = $("reserveBtn");
 
 // ---------- 状态 / State ----------
 let me = null;               // 当前登录用户 / current user
-let cart = [];               // 购物车里的物品 [{ cartId, item }] / items in the cart
+let cart = [];               // 选中的购物车物品 [{ cartId, item }] / selected items from the cart
 let busy = false;            // 防止重复提交 / prevents double submits
 const profiles = new Map();  // 用户资料缓存 / user profile cache
 
@@ -84,6 +85,17 @@ const esc = (s) =>
 
 const nameOf = (id) => profiles.get(id)?.username || "Unknown user";
 const pad = (n) => String(n).padStart(2, "0");
+
+// 解析 ?items=18,23,5（URLSearchParams 会把 %2C 解码成逗号）
+// Parse ?items=18,23,5 (URLSearchParams decodes %2C to commas)
+function parseItemIds(raw) {
+    if (!raw) return [];
+    const ids = raw
+        .split(",")
+        .map((s) => Number(s.trim()))
+        .filter((n) => Number.isInteger(n) && n > 0);
+    return [...new Set(ids)];
+}
 
 // 今天的日期（本地时区） / Today's date in local time
 function todayStr() {
@@ -144,23 +156,32 @@ async function loadProfiles(ids) {
     missing.forEach((id) => { if (!profiles.has(id)) profiles.set(id, { id, username: "Unknown user" }); });
 }
 
-// 读取我的购物车，同时带出每个物品的资料
-// Load my cart together with the details of each item
-async function loadCart(onlyDonor) {
+// 只读取网址 ?items= 里选中的购物车物品，同时带出每个物品的资料
+// Load only the cart items selected via ?items= together with each item's details
+async function loadCart(selectedItemIds, onlyDonor) {
+    if (!selectedItemIds.length) {
+        cart = [];
+        return;
+    }
+
     const { data, error } = await supabaseClient
         .from("cart_items")
         .select("id, item_id, items(id, donor_id, title, location, photo_urls)")
         .eq("user_id", me.id)
+        .in("item_id", selectedItemIds)
         .order("id", { ascending: true });
+
     if (error) {
         console.error("cart_items:", error.message);
-        itemList.innerHTML = `<li class="list-empty">Could not load your cart: ${esc(error.message)}</li>`;
+        itemList.innerHTML = `<li class="list-empty">Could not load selected items: ${esc(error.message)}</li>`;
         return;
     }
+
     cart = (data || [])
         .filter((r) => r.items && r.items.donor_id !== me.id)               // 不能预约自己的物品 / can't book your own items
         .filter((r) => !onlyDonor || r.items.donor_id === onlyDonor)         // ?donor= 只留这位捐赠者 / ?donor= keeps just this donor
         .map((r) => ({ cartId: r.id, item: r.items }));
+
     await loadProfiles(cart.map((c) => c.item.donor_id));
 }
 
@@ -170,7 +191,7 @@ function renderItems() {
     itemCount.textContent = cart.length;
 
     if (!cart.length) {
-        itemList.innerHTML = `<li class="list-empty">Your cart is empty.<br>Add some items from the catalogue first.</li>`;
+        itemList.innerHTML = `<li class="list-empty">No selected items to schedule.<br>Go back to your cart and select items first.</li>`;
         reserveBtn.disabled = true;
         return;
     }
@@ -634,7 +655,6 @@ function renderTime() {
 }
 
 timeBtn.addEventListener("click", () => togglePop(timePop, timeBtn, () => {
-    // 打开时先渲染一次，列才有高度，才能滚动到已选项
     renderTime();
 }));
 
@@ -644,7 +664,6 @@ timePop.addEventListener("click", (e) => {
     if (opt) {
         const { k, v } = opt.dataset;
         tState[k] = k === "ap" ? v : Number(v);
-        // 选了小时后，分钟默认 00、上午 / after picking an hour, minutes default to 00 and AM
         if (tState.h != null) {
             if (tState.m == null) tState.m = 0;
             if (tState.ap == null) tState.ap = "AM";
@@ -672,7 +691,7 @@ form.addEventListener("submit", async (e) => {
     const date = fDate.value;
     const time = fTime.value;
 
-    if (!cart.length) return showMsg("Your cart is empty.");
+    if (!cart.length) return showMsg("No selected items to schedule.");
     if (!addr) { fAddress.focus(); return showMsg("Please enter the pickup address."); }
     if (!date || !time) return showMsg("Please choose the pickup date and time.");
     if (new Date(`${date}T${time}`) < new Date()) return showMsg("The pickup time must be in the future.");
@@ -705,8 +724,11 @@ form.addEventListener("submit", async (e) => {
 
     reserveBtn.textContent = "Reserving…";
 
-    // 最终保存的地址：单位 / 地标 + 地址 / The address that gets saved: unit / landmark + address
-    const locationText = extra ? `${extra}, ${addr}` : addr;
+    // 最终保存的地址：单位 / 地标 + 地址 + 经纬度 / Saved address: unit / landmark + address + coordinates
+    const baseLoc = extra ? `${extra}, ${addr}` : addr;
+    const locationText = pin
+        ? `${baseLoc} (${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)})`
+        : baseLoc;
 
     // 每一位捐赠者一个预约 / One appointment per donor
     const byDonor = new Map();
@@ -720,16 +742,14 @@ form.addEventListener("submit", async (e) => {
 
     for (const [donorId, group] of byDonor) {
         try {
-            // 1) 创建预约（状态默认 pending，等捐赠者批准），同时保存图钉的经纬度
-            //    Create the appointment (status defaults to pending) and save the pin's latitude / longitude
+            // 1) 创建预约（状态默认 pending，等捐赠者批准）
+            //    Create the appointment (status defaults to pending)
             const { data: appt, error } = await supabaseClient
                 .from("appointments")
                 .insert({
                     donor_id: donorId,
                     recipient_id: me.id,
                     location: locationText,
-                    latitude: pin.lat,
-                    longitude: pin.lng,
                     date,
                     time,
                 })
@@ -806,8 +826,10 @@ async function init() {
     const mapReady = initMap();                      // 地图和购物车同时加载 / load the map and the cart in parallel
     updateHint();
 
-    const onlyDonor = new URLSearchParams(location.search).get("donor");
-    await loadCart(onlyDonor);
+    const params = new URLSearchParams(location.search);
+    const selectedItemIds = parseItemIds(params.get("items"));
+    const onlyDonor = params.get("donor");
+    await loadCart(selectedItemIds, onlyDonor);
     renderItems();
     renderChips();
     await mapReady;

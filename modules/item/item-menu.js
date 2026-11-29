@@ -91,15 +91,6 @@ function getThumbnailUrl(item) {
   return DEFAULT_THUMBNAIL;
 }
 
-function closeAllStatusMenus(exceptDropdownEl = null) {
-  itemsListEl?.querySelectorAll(".status-dropdown.is-open").forEach((dropdown) => {
-    if (dropdown === exceptDropdownEl) return;
-    dropdown.classList.remove("is-open");
-    dropdown.querySelector(".status-dropdown-menu")?.classList.add("is-hidden");
-    dropdown.querySelector(".status-dropdown-trigger")?.setAttribute("aria-expanded", "false");
-  });
-}
-
 function clearDeleteArm(itemId, buttonEl) {
   const timer = armedDeleteIds.get(itemId);
   if (timer) {
@@ -149,50 +140,15 @@ function buildTagPills(item) {
   `;
 }
 
-function buildStatusDropdown(item) {
+function buildStatusBadge(item) {
   const status = normalizeStatus(item.status);
   const label = getStatusLabel(status);
-  const safeId = escapeHtml(item.id);
-
-  const optionsHtml = STATUS_OPTIONS.map((opt) => {
-    const isSelected = opt.value === status;
-    return `
-      <button
-        type="button"
-        role="option"
-        aria-selected="${isSelected}"
-        class="status-dropdown-option ${isSelected ? "is-selected" : ""}"
-        data-action="select-status"
-        data-id="${safeId}"
-        data-value="${opt.value}"
-      >
-        <span>${opt.label}</span>
-        ${isSelected ? `<span aria-hidden="true">✓</span>` : ""}
-      </button>
-    `;
-  }).join("");
 
   return `
     <div class="item-status-col">
-      <div class="status-dropdown" data-status-dropdown>
-        <button
-          type="button"
-          class="status-dropdown-trigger ${getStatusTriggerClass(status)}"
-          data-action="toggle-status"
-          data-id="${safeId}"
-          aria-haspopup="listbox"
-          aria-expanded="false"
-          aria-label="Item status: ${label}"
-        >
-          <span>${label}</span>
-          <svg class="status-dropdown-caret" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="5 8 10 13 15 8"></polyline>
-          </svg>
-        </button>
-        <div class="status-dropdown-menu is-hidden" role="listbox">
-          ${optionsHtml}
-        </div>
-      </div>
+      <span class="status-dropdown-trigger status-dropdown-trigger--static ${getStatusTriggerClass(status)}" aria-label="Item status: ${label}">
+        <span>${label}</span>
+      </span>
     </div>
   `;
 }
@@ -279,7 +235,7 @@ function renderItems() {
             </span>
           </div>
 
-          ${buildStatusDropdown(item)}
+          ${buildStatusBadge(item)}
 
           ${buildTagPills(item)}
 
@@ -416,36 +372,7 @@ async function deleteItem(itemId, buttonEl) {
   renderItems();
 }
 
-document.addEventListener("click", (event) => {
-  if (!event.target.closest("[data-status-dropdown]")) {
-    closeAllStatusMenus();
-  }
-});
-
 itemsListEl?.addEventListener("click", async (event) => {
-  const toggleBtn = event.target.closest('button[data-action="toggle-status"]');
-  if (toggleBtn) {
-    event.stopPropagation();
-    const dropdown = toggleBtn.closest("[data-status-dropdown]");
-    const menu = dropdown?.querySelector(".status-dropdown-menu");
-    if (!dropdown || !menu) return;
-
-    const willOpen = menu.classList.contains("is-hidden");
-    closeAllStatusMenus(willOpen ? dropdown : null);
-    menu.classList.toggle("is-hidden", !willOpen);
-    dropdown.classList.toggle("is-open", willOpen);
-    toggleBtn.setAttribute("aria-expanded", String(willOpen));
-    return;
-  }
-
-  const optionBtn = event.target.closest('button[data-action="select-status"]');
-  if (optionBtn) {
-    event.stopPropagation();
-    closeAllStatusMenus();
-    await updateItemStatus(optionBtn.dataset.id, optionBtn.dataset.value);
-    return;
-  }
-
   const btn = event.target.closest("button[data-action]");
   if (!btn) return;
 

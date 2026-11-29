@@ -7,121 +7,115 @@
 
     <!-- 样式表（路径开头的 / 不能少） / Stylesheets (the leading "/" is required) -->
     <link rel="stylesheet" href="/assets/css/style.css">
-    <link rel="stylesheet" href="/assets/css/sidebar.css">
 
     <!-- 地图改用 Google Maps：脚本由 appt.js 自动加载，这里不需要再引入
          The map is now Google Maps: appt.js loads its script automatically, nothing to add here -->
     <link rel="stylesheet" href="/modules/collection/appt.css">
 </head>
 <body>
-    <!-- 整体布局：左边侧边栏 + 右边主内容 / Overall layout: sidebar + main content -->
-    <div class="app-layout">
-        <aside id="sidebar"></aside>
+    <!-- 主内容 / Main content -->
+    <main class="main-content">
+        <!-- 页面标题 / Page title -->
+        <header class="sched-header">
+            <h1>Schedule Pickup</h1>
+        </header>
 
-        <main class="main-content">
-            <!-- 页面标题 / Page title -->
-            <header class="sched-header">
-                <h1>Schedule Pickup</h1>
-            </header>
+        <!-- 整个页面是一个表单：Reserve = 提交，Cancel = 返回 / The whole page is one form: Reserve = submit, Cancel = go back -->
+        <form id="schedForm" class="sched-body" autocomplete="off" novalidate>
 
-            <!-- 整个页面是一个表单：Reserve = 提交，Cancel = 返回 / The whole page is one form: Reserve = submit, Cancel = go back -->
-            <form id="schedForm" class="sched-body" autocomplete="off" novalidate>
+            <!-- 上面一大块：左边 = 购物车里的物品，右边 = 取货地址 + 地图 -->
+            <!-- Top card: left = items from the cart, right = pickup address + map -->
+            <section class="sched-card sched-grid">
 
-                <!-- 上面一大块：左边 = 购物车里的物品，右边 = 取货地址 + 地图 -->
-                <!-- Top card: left = items from the cart, right = pickup address + map -->
-                <section class="sched-card sched-grid">
-
-                    <!-- 左边：购物车里的物品（全部都会预约） / Left: items from the cart (all of them are booked) -->
-                    <div class="sched-col">
-                        <div class="col-head">
-                            <h2>Selected items</h2>
-                            <span class="count-pill" id="itemCount">0</span>
-                        </div>
-                        <ul id="itemList" class="sched-items"></ul>
+                <!-- 左边：购物车里的物品（全部都会预约） / Left: items from the cart (all of them are booked) -->
+                <div class="sched-col">
+                    <div class="col-head">
+                        <h2>Selected items</h2>
+                        <span class="count-pill" id="itemCount">0</span>
                     </div>
-
-                    <!-- 右边：取货地址 + 准确位置 / Right: pickup address + exact location -->
-                    <div class="sched-col">
-                        <div class="col-head">
-                            <h2>📍 Meet Location</h2>
-                        </div>
-
-                        <div class="loc-form">
-                            <label for="fAddress">Pickup address</label>
-
-                            <!-- 输入地址时下面会出现建议列表，选一个就会在地图上放图钉
-                                 Suggestions appear as you type; pick one to drop the pin on the map -->
-                            <div class="addr-box">
-                                <input id="fAddress" type="text" maxlength="250" placeholder="Search a street, building or place">
-                                <ul id="suggest" class="suggest" hidden></ul>
-                            </div>
-
-                            <div class="loc-tools">
-                                <button type="button" id="useMyLoc" class="chip chip-solid">📍 Use my current location</button>
-                                <!-- 物品自带的地点，点一下就搜索 / Item locations; click one to search for it -->
-                                <span id="locChips" class="chips-inline"></span>
-                            </div>
-
-                            <label for="fExtra">Unit / landmark <span class="optional">(optional)</span></label>
-                            <input id="fExtra" type="text" maxlength="80" placeholder="e.g. Block B, Unit 12 / near the main gate">
-                        </div>
-
-                        <!-- 地图（Google Maps）：点击地图或拖动图钉，可以微调准确位置 -->
-                        <!-- Map (Google Maps): click it or drag the pin to fine-tune the exact spot -->
-                        <div class="map-block">
-                            <div id="map" class="map-wrap"></div>
-                            <p id="mapHint" class="map-hint">Click the map or drag the pin to fine-tune the exact spot.</p>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 下面一块：取货日期和时间（自制的选择器，取代浏览器自带的弹窗） -->
-                <!-- Bottom card: pickup date and time (custom pickers replace the browser's native popups) -->
-                <section class="sched-card when-card">
-
-                    <div class="field">
-                        <label id="dateLabel">Pickup Date</label>
-                        <div class="picker" id="datePicker">
-                            <button type="button" class="pick-btn" id="dateBtn" aria-labelledby="dateLabel">
-                                <span class="pick-ico"></span>
-                                <span class="pick-text is-placeholder" id="dateText">Select a date</span>
-                                <span class="pick-caret">▾</span>
-                            </button>
-                            <div class="pop cal-pop" id="datePop" hidden></div>
-                            <!-- 真正的值（YYYY-MM-DD），提交时读取 / The real value (YYYY-MM-DD) read on submit -->
-                            <input id="fDate" type="hidden">
-                        </div>
-                    </div>
-
-                    <div class="field">
-                        <label id="timeLabel">Pickup Time</label>
-                        <div class="picker" id="timePicker">
-                            <button type="button" class="pick-btn" id="timeBtn" aria-labelledby="timeLabel">
-                                <span class="pick-ico"></span>
-                                <span class="pick-text is-placeholder" id="timeText">Select a time</span>
-                                <span class="pick-caret">▾</span>
-                            </button>
-                            <div class="pop time-pop" id="timePop" hidden></div>
-                            <!-- 真正的值（HH:MM，24 小时制） / The real value (HH:MM, 24-hour) -->
-                            <input id="fTime" type="hidden">
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 提示信息（错误 / 成功） / Message (error / success) -->
-                <p id="formMsg" class="form-msg" hidden></p>
-
-                <!-- 按钮：Cancel（不确定）和 Reserve（确认） / Buttons: Cancel and Reserve (confirm) -->
-                <div class="sched-actions">
-                    <button type="button" id="cancelBtn" class="btn btn-danger">Cancel</button>
-                    <button type="submit" id="reserveBtn" class="btn btn-primary">Reserve</button>
+                    <ul id="itemList" class="sched-items"></ul>
                 </div>
-            </form>
-        </main>
-    </div>
+
+                <!-- 右边：取货地址 + 准确位置 / Right: pickup address + exact location -->
+                <div class="sched-col">
+                    <div class="col-head">
+                        <h2>📍 Meet Location</h2>
+                    </div>
+
+                    <div class="loc-form">
+                        <label for="fAddress">Pickup address</label>
+
+                        <!-- 输入地址时下面会出现建议列表，选一个就会在地图上放图钉
+                             Suggestions appear as you type; pick one to drop the pin on the map -->
+                        <div class="addr-box">
+                            <input id="fAddress" type="text" maxlength="250" placeholder="Search a street, building or place">
+                            <ul id="suggest" class="suggest" hidden></ul>
+                        </div>
+
+                        <div class="loc-tools">
+                            <button type="button" id="useMyLoc" class="chip chip-solid">📍 Use my current location</button>
+                            <!-- 物品自带的地点，点一下就搜索 / Item locations; click one to search for it -->
+                            <span id="locChips" class="chips-inline"></span>
+                        </div>
+
+                        <label for="fExtra">Unit / landmark <span class="optional">(optional)</span></label>
+                        <input id="fExtra" type="text" maxlength="80" placeholder="e.g. Block B, Unit 12 / near the main gate">
+                    </div>
+
+                    <!-- 地图（Google Maps）：点击地图或拖动图钉，可以微调准确位置 -->
+                    <!-- Map (Google Maps): click it or drag the pin to fine-tune the exact spot -->
+                    <div class="map-block">
+                        <div id="map" class="map-wrap"></div>
+                        <p id="mapHint" class="map-hint">Click the map or drag the pin to fine-tune the exact spot.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 下面一块：取货日期和时间（自制的选择器，取代浏览器自带的弹窗） -->
+            <!-- Bottom card: pickup date and time (custom pickers replace the browser's native popups) -->
+            <section class="sched-card when-card">
+
+                <div class="field">
+                    <label id="dateLabel">Pickup Date</label>
+                    <div class="picker" id="datePicker">
+                        <button type="button" class="pick-btn" id="dateBtn" aria-labelledby="dateLabel">
+                            <span class="pick-ico"></span>
+                            <span class="pick-text is-placeholder" id="dateText">Select a date</span>
+                            <span class="pick-caret">▾</span>
+                        </button>
+                        <div class="pop cal-pop" id="datePop" hidden></div>
+                        <!-- 真正的值（YYYY-MM-DD），提交时读取 / The real value (YYYY-MM-DD) read on submit -->
+                        <input id="fDate" type="hidden">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label id="timeLabel">Pickup Time</label>
+                    <div class="picker" id="timePicker">
+                        <button type="button" class="pick-btn" id="timeBtn" aria-labelledby="timeLabel">
+                            <span class="pick-ico"></span>
+                            <span class="pick-text is-placeholder" id="timeText">Select a time</span>
+                            <span class="pick-caret">▾</span>
+                        </button>
+                        <div class="pop time-pop" id="timePop" hidden></div>
+                        <!-- 真正的值（HH:MM，24 小时制） / The real value (HH:MM, 24-hour) -->
+                        <input id="fTime" type="hidden">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 提示信息（错误 / 成功） / Message (error / success) -->
+            <p id="formMsg" class="form-msg" hidden></p>
+
+            <!-- 按钮：Cancel（不确定）和 Reserve（确认） / Buttons: Cancel and Reserve (confirm) -->
+            <div class="sched-actions">
+                <button type="button" id="cancelBtn" class="btn btn-danger">Cancel</button>
+                <button type="submit" id="reserveBtn" class="btn btn-primary">Reserve</button>
+            </div>
+        </form>
+    </main>
 
     <!-- 脚本 / Scripts -->
-    <script type="module" src="/assets/js/sidebar.js"></script>
     <script type="module" src="/assets/js/script.js"></script>
     <script type="module" src="/modules/collection/appt.js"></script>
 </body>

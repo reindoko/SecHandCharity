@@ -75,6 +75,45 @@ const fmtDate = (d) =>
 const fmtTime = (t) =>
     new Date(`1970-01-01T${t}`).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
+// 从地点文字末尾提取坐标（如果有的话）/ Extract trailing (lat, lng) if present
+function extractCoords(loc) {
+    const m = String(loc || "").match(/\((-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)\)\s*$/);
+    if (!m) return null;
+    return { lat: m[1], lng: m[2] };
+}
+
+// 去掉末尾的 (lat, lng) / Strip trailing (lat, lng)
+function stripCoords(loc) {
+    return String(loc || "").replace(/\s*\((-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)\)\s*$/, "").trim();
+}
+
+// 列表里只显示末尾主要区域 / 城市（如 "Plaza Permai, Kota Kinabalu"）
+// Short location text for the list row: keep trailing area/city parts
+function shortLocation(loc) {
+    const clean = stripCoords(loc);
+    if (!clean) return "";
+    const parts = clean.split(",").map((p) => p.trim()).filter(Boolean);
+    if (parts.length <= 1) return clean.slice(0, 32);
+
+    const withoutCountry = /^malaysia$/i.test(parts[parts.length - 1]) && parts.length > 2
+        ? parts.slice(0, -1)
+        : parts;
+
+    const tail = withoutCountry.slice(-2).join(", ");
+    if (tail.length <= 32) return tail;
+
+    const last = withoutCountry[withoutCountry.length - 1];
+    return last.length > 32 ? `${last.slice(0, 30)}…` : last;
+}
+
+// 地图查询：有坐标就用精确坐标，否则用去掉坐标后的地址
+// Map query: use exact coordinates when present, otherwise the address without trailing coords
+function mapQuery(loc) {
+    const coords = extractCoords(loc);
+    if (coords) return `${coords.lat},${coords.lng}`;
+    return stripCoords(loc);
+}
+
 // 今天的日期（本地时区，给日期输入框当最小值） / Today's date in local time (min for the date input)
 function todayStr() {
     const d = new Date();
@@ -138,7 +177,7 @@ async function loadProfiles(ids) {
 async function loadAppointments() {
     const { data, error } = await supabaseClient
         .from("appointments")
-        .select("*, appointment_items(item_id, items(id, title, photo_urls))")
+        .select("*, appointment_items(item_id, items(id, title, photo_urls, status))")
         .or(`donor_id.eq.${me.id},recipient_id.eq.${me.id}`)
         .order("created_at", { ascending: false });
     if (error) {
@@ -187,7 +226,7 @@ function renderList() {
             <span class="no">${nums.get(a.id)}</span>
             <span class="who">${esc(nameOf(otherId))}</span>
             <span class="when"><strong>${fmtDate(a.date)}</strong><span>${fmtTime(a.time)}</span></span>
-            <span class="where" title="${esc(a.location)}">${esc(a.location)}</span>
+            <span class="where" title="${esc(a.location)}">${esc(shortLocation(a.location))}</span>
             <span class="badge st-${esc(a.status)}">${esc(STATUS_LABEL[a.status] || a.status)}</span>
         </li>`;
     }).join("");
@@ -206,7 +245,7 @@ function renderDetails() {
     const otherId = isDonor ? a.recipient_id : a.donor_id;
     const items = (a.appointment_items || []).map((r) => r.items).filter(Boolean);
     const active = a.status === "pending" || a.status === "accepted";   // 还能操作吗？ / still actionable?
-    const mapQ = encodeURIComponent(a.location);
+    const mapQ = encodeURIComponent(mapQuery(a.location));
 
     const pendingForDonor = isDonor && a.status === "pending";
     const donorAccepted = isDonor && a.status === "accepted";
@@ -279,7 +318,7 @@ function renderDetails() {
             <!-- 地图：用 Google 地图嵌入，不需要 API key；点击地图在新标签页打开（没有文字提示） -->
             <!-- Map: Google Maps embed (no API key); clicking the map opens it in a new tab (no text label) -->
             <div class="map-box">
-                <iframe src="https://maps.google.com/maps?q=${mapQ}&z=15&output=embed" loading="lazy" tabindex="-1" title="Map"></iframe>
+                <iframe src="https://maps.google.com/maps?q=${mapQ}&z=16&output=embed" loading="lazy" tabindex="-1" title="Map"></iframe>
                 <a href="https://www.google.com/maps/search/?api=1&query=${mapQ}" target="_blank" rel="noopener" aria-label="Open in Google Maps"></a>
             </div>
         </section>
@@ -327,6 +366,36 @@ detailsEl.addEventListener("click", (e) => {
     }
 });
 
+// 同步预约关联物品的状态（同意 → Reserved；完成 → Completed）
+// Sync linked items' status when an appointment is accepted or completed
+async function syncLinkedItemStatuses(a, apptStatus) {
+    const nextItemStatus =
+        apptStatus === "accepted" ? "Reserved" :
+        apptStatus === "completed" ? "Completed" :
+        null;
+    if (!nextItemStatus) return;
+
+    const itemIds = [...new Set(
+        (a.appointment_items || [])
+            .map((r) => r.item_id ?? r.items?.id)
+            .filter((id) => id != null)
+    )];
+    if (!itemIds.length) return;
+
+    const { error } = await supabaseClient
+        .from("items")
+        .update({ status: nextItemStatus })
+        .in("id", itemIds);
+
+    if (error) {
+        throw new Error("Appointment updated, but item status failed: " + error.message);
+    }
+
+    (a.appointment_items || []).forEach((r) => {
+        if (r.items) r.items.status = nextItemStatus;
+    });
+}
+
 // ---------- 修改状态：同意 / 拒绝 / 完成 / 取消 (U / D) ----------
 // Change status: accept / decline / complete / cancel
 async function changeStatus(a, status) {
@@ -338,9 +407,22 @@ async function changeStatus(a, status) {
         .eq("id", a.id)
         .select()
         .single();
-    busy = false;
-    if (error) return alert("Could not update appointment: " + error.message);
+    if (error) {
+        busy = false;
+        return alert("Could not update appointment: " + error.message);
+    }
+
     Object.assign(a, data);     // 合并新数据，保留已载入的物品 / merge new data, keep the loaded items
+
+    try {
+        await syncLinkedItemStatuses(a, status);
+    } catch (itemErr) {
+        busy = false;
+        renderAll();
+        return alert(itemErr.message);
+    }
+
+    busy = false;
     renderAll();
 }
 
