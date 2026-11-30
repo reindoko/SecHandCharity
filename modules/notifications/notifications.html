@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications · SecHandCharity</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/sidebar.css">
+    <link rel="stylesheet" href="./notifications.css">
+</head>
+<body>
+    <div class="app-layout">
+        <aside id="sidebar"></aside>
+
+        <main class="main-content notif-main">
+            <header class="notif-header">
+                <h1 class="notif-title">Notifications</h1>
+                <div class="notif-header-actions">
+                    <div class="notif-filters" role="tablist" aria-label="Filter notifications">
+                        <button type="button" class="filter-pill active" data-filter="all">All</button>
+                        <button type="button" class="filter-pill" data-filter="message">Messages</button>
+                        <button type="button" class="filter-pill" data-filter="appointment">Appointments</button>
+                        <button type="button" class="filter-pill" data-filter="wishlist">Wishlist</button>
+                    </div>
+                    <button type="button" id="markAllReadBtn" class="mark-all-btn">Mark all read</button>
+                </div>
+            </header>
+
+            <section id="notifList" class="notif-list" aria-live="polite"></section>
+            <nav id="notifPagination" class="notif-pagination" aria-label="Notifications pagination" hidden></nav>
+        </main>
+    </div>
+
+    <script type="module" src="/assets/js/sidebar.js"></script>
+    <script type="module" src="./notifications.js"></script>
+</body>
+</html>

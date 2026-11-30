@@ -134,6 +134,25 @@ function unreadCount(room) {
     return roomMessages(room.id).filter((m) => m.sender_id !== me.id && ts(m.created_at) > since).length;
 }
 
+async function clearMessageNotifications(chatroomId) {
+    if (!me?.id || chatroomId == null) return;
+
+    const { error } = await supabaseClient
+        .from("notifications")
+        .update({ is_read: true })
+        .eq("user_id", me.id)
+        .eq("type", "Message")
+        .eq("target_id", chatroomId)
+        .eq("is_read", false);
+
+    if (error) {
+        console.error("clearMessageNotifications:", error.message);
+        return;
+    }
+
+    await window.refreshSidebarUnreadCount?.();
+}
+
 async function markRead(room) {
     if (!room || room.id === null || document.visibilityState !== "visible") return;
     const last = lastMessage(room.id);
@@ -158,8 +177,13 @@ async function markRead(room) {
         const { error: insErr } = await supabaseClient
             .from("chatroom_members")
             .insert({ chatroom_id: room.id, user_id: me.id, last_read_at: last.created_at });
-        if (insErr) console.error("markRead insert:", insErr.message);
+        if (insErr) {
+            console.error("markRead insert:", insErr.message);
+            return;
+        }
     }
+
+    await clearMessageNotifications(room.id);
 }
 
 // ---------- 读取数据 (R) / Load data ----------

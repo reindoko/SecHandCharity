@@ -3,50 +3,68 @@ import { supabaseClient } from './supabase-client.js';
 const IMAGE_PATH = "/assets/images";
 const DEFAULT_AVATAR = `${IMAGE_PATH}/icon-account.png`;
 
+// Centralized icon paths so swapping icons later only requires editing here
+const SIDEBAR_ICONS = {
+  user: DEFAULT_AVATAR,
+  catalogue: `${IMAGE_PATH}/icon-catalogue.png`,
+  item: `${IMAGE_PATH}/icon-item.png`,
+  messages: `${IMAGE_PATH}/icon-message.png`,
+  appointments: `${IMAGE_PATH}/icon-appointment.png`,
+  saved: `${IMAGE_PATH}/icon-saved.png`,
+  notifications: `${IMAGE_PATH}/icon-notification.png`,
+};
+
 const SIDEBAR_TABS = [
   {
     key: "user",
     label: "User",
     href: "/modules/account/settings.html",
-    icon: DEFAULT_AVATAR,
+    icon: SIDEBAR_ICONS.user,
   },
   {
     key: "catalogue",
     label: "Catalogue",
     href: "/modules/catalogue/catalogue.html",
-    icon: `${IMAGE_PATH}/icon-catalogue.png`,
+    icon: SIDEBAR_ICONS.catalogue,
   },
   {
     key: "item",
     label: "Your Donations",
     href: "/modules/item/item-menu.html",
-    icon: `${IMAGE_PATH}/icon-item.png`,
+    icon: SIDEBAR_ICONS.item,
   },
   {
     key: "messages",
     label: "Messages",
     href: "/modules/messaging/msg.html",
-    icon: `${IMAGE_PATH}/icon-message.png`,
+    icon: SIDEBAR_ICONS.messages,
   },
   {
     key: "appointments",
     label: "Appointments",
     href: "/modules/collection/appointments.html",
-    icon: `${IMAGE_PATH}/icon-appointment.png`,
+    icon: SIDEBAR_ICONS.appointments,
   },
   {
     key: "saved",
     label: "Saved Items",
     href: "/modules/saved/saved.html",
-    icon: `${IMAGE_PATH}/icon-saved.png`,
+    icon: SIDEBAR_ICONS.saved,
   },
   {
     key: "notifications",
     label: "Notifications",
     href: "/modules/notifications/notifications.html",
-    icon: `${IMAGE_PATH}/icon-notification.png`,
+    icon: SIDEBAR_ICONS.notifications,
   },
 ];
+
+let currentUserId = null;
+let currentUserName = "User";
+let currentAvatarUrl = DEFAULT_AVATAR;
+let currentUnreadCount = 0;
+let realtimeChannel = null;
+let isFetchingSidebar = false;
 
 function getActiveTabIndex() {
   const path = window.location.pathname.toLowerCase();
@@ -55,30 +73,34 @@ function getActiveTabIndex() {
 }
 
 function createIconHtml(tab) {
-  // Custom styling for avatar
   if (tab.key === "user") {
     return `<img src="${tab.icon}" alt="" class="sidebar-avatar" />`;
   }
   return `<img src="${tab.icon}" alt="" class="sidebar-icon" aria-hidden="true" />`;
 }
 
-function renderSidebar(userName = "User", avatarUrl = DEFAULT_AVATAR) {
-  // Element to inject the sidebar into
+function createBadgeHtml(tab) {
+  if (tab.key !== "notifications" || currentUnreadCount <= 0) return "";
+  const displayCount = currentUnreadCount > 99 ? "99+" : String(currentUnreadCount);
+  return `<span class="sidebar-badge" aria-label="${displayCount} unread notifications">${displayCount}</span>`;
+}
+
+function renderSidebar() {
   const sidebarElement = document.getElementById("sidebar");
   if (!sidebarElement) return;
 
-  SIDEBAR_TABS[0].label = userName;
-  SIDEBAR_TABS[0].icon = avatarUrl || DEFAULT_AVATAR;
+  SIDEBAR_TABS[0].label = currentUserName;
+  SIDEBAR_TABS[0].icon = currentAvatarUrl || DEFAULT_AVATAR;
 
   const activeIndex = getActiveTabIndex();
 
-  // Create each tab button
   const linksHtml = SIDEBAR_TABS.map((tab, i) => {
     const activeClass = i === activeIndex ? "is-active" : "";
     return `
-      <a href="${tab.href}" class="sidebar-link ${activeClass}">
+      <a href="${tab.href}" data-tab-key="${tab.key}" class="sidebar-link ${activeClass}">
         ${createIconHtml(tab)}
-        <span>${tab.label}</span>
+        <span class="sidebar-link-label">${tab.label}</span>
+        ${createBadgeHtml(tab)}
       </a>
     `;
   }).join("");
@@ -90,23 +112,130 @@ function renderSidebar(userName = "User", avatarUrl = DEFAULT_AVATAR) {
   `;
 }
 
-async function fetchCurrentUser() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  if (!session?.user) return;
+async function fetchUnreadCount(userId) {
+  if (!userId) return 0;
 
-  const { data: profile } = await supabaseClient
-    .from("user_profiles")
-    .select("username, avatar_url")
-    .eq("id", session.user.id)
-    .single();
+  const { count, error } = await supabaseClient
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("is_read", false);
 
-  const username = profile?.username || session.user.user_metadata?.username || "User";
-  const avatar = profile?.avatar_url || DEFAULT_AVATAR;
+  if (error) {
+    console.error("Failed to fetch unread notification count:", error);
+    return currentUnreadCount;
+  }
 
-  renderSidebar(username, avatar);
+  return count ?? 0;
 }
 
-// Render default sidebar while fetching database
+async function refreshSidebarUnreadCount() {
+  if (!currentUserId) {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    currentUserId = session?.user?.id ?? null;
+  }
+  if (!currentUserId) return;
+
+  const { error: rpcError } = await supabaseClient.rpc("sync_unread_messages_notification");
+  if (rpcError) {
+    console.error("Failed to sync unread messages notification in sidebar:", rpcError);
+  }
+
+  currentUnreadCount = await fetchUnreadCount(currentUserId);
+  renderSidebar();
+}
+
+function subscribeToNotifications(userId) {
+  if (!userId) return;
+  if (realtimeChannel) {
+    supabaseClient.removeChannel(realtimeChannel);
+    realtimeChannel = null;
+  }
+
+  realtimeChannel = supabaseClient
+    .channel(`sidebar-notifs-${userId}`)
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "notifications",
+        filter: `user_id=eq.${userId}`,
+      },
+      () => {
+        refreshSidebarUnreadCount();
+      }
+    )
+    .subscribe();
+}
+
+async function fetchSidebarData(sessionUser = null) {
+  if (isFetchingSidebar) return;
+  isFetchingSidebar = true;
+
+  try {
+    let user = sessionUser;
+    if (!user) {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      user = session?.user ?? null;
+    }
+
+    if (!user) {
+      currentUserId = null;
+      currentUnreadCount = 0;
+      renderSidebar();
+      return;
+    }
+
+    const userChanged = currentUserId !== user.id;
+    currentUserId = user.id;
+
+    const { error: rpcError } = await supabaseClient.rpc("sync_unread_messages_notification");
+    if (rpcError) {
+      console.error("Failed to sync unread messages notification in sidebar:", rpcError);
+    }
+
+    const [{ data: profile }, unreadCount] = await Promise.all([
+      supabaseClient
+        .from("user_profiles")
+        .select("username, avatar_url")
+        .eq("id", currentUserId)
+        .single(),
+      fetchUnreadCount(currentUserId),
+    ]);
+
+    currentUserName = profile?.username || user.user_metadata?.username || "User";
+    currentAvatarUrl = profile?.avatar_url || DEFAULT_AVATAR;
+    currentUnreadCount = unreadCount;
+
+    renderSidebar();
+
+    if (userChanged || !realtimeChannel) {
+      subscribeToNotifications(currentUserId);
+    }
+  } finally {
+    isFetchingSidebar = false;
+  }
+}
+
+window.refreshSidebarUnreadCount = refreshSidebarUnreadCount;
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    refreshSidebarUnreadCount();
+  }
+});
+
+supabaseClient.auth.onAuthStateChange((_event, session) => {
+  if (session?.user) {
+    fetchSidebarData(session.user);
+  } else {
+    currentUserId = null;
+    currentUnreadCount = 0;
+    renderSidebar();
+  }
+});
+
+// Initial render & fetch
 renderSidebar();
-// Reload sidebar with updated user info
-fetchCurrentUser();
+fetchSidebarData();
