@@ -21,8 +21,15 @@
         <aside class="chat-list-panel">
           <div class="chat-list-top">
             <input type="search" id="chatSearch" class="chat-search" placeholder="Search..." autocomplete="off">
-            <button type="button" id="friendsBtn" class="icon-btn new-group-btn friends-btn" title="Friends">👤<span id="friendsBadge" class="badge" hidden></span></button>
-            <button type="button" id="newGroupBtn" class="icon-btn new-group-btn" title="New group">👥</button>
+
+            <!-- 合并菜单：添加好友 / 创建群组 -->
+            <div class="menu-wrap">
+              <button type="button" id="menuBtn" class="icon-btn new-group-btn friends-btn" title="Friends & groups"><span class="plus">+</span><span id="friendsBadge" class="badge" hidden></span></button>
+              <div id="menuPop" class="menu-pop" hidden>
+                <button type="button" id="friendsBtn" class="menu-item">Friends / Add friend</button>
+                <button type="button" id="newGroupBtn" class="menu-item">New group</button>
+              </div>
+            </div>
           </div>
           <ul id="chatList" class="chat-list"></ul>
         </aside>
@@ -36,9 +43,17 @@
               <span class="avatar" id="chatAvatar"></span>
               <span id="chatName"></span>
               <div class="chat-head-actions" id="headActions" hidden>
-                <button type="button" class="head-btn" id="remarkBtn">✏️ Remark</button>
-                <button type="button" class="head-btn" id="friendBtn">➕ Add friend</button>
-                <button type="button" class="head-btn" id="groupInfoBtn" hidden>⚙️ Group</button>
+                <!-- 三个点菜单：编辑备注 / 添加好友 / 删除好友 -->
+                <div class="menu-wrap" id="moreWrap">
+                  <button type="button" class="head-btn more-btn" id="moreBtn" title="More">⋯</button>
+                  <div id="morePop" class="menu-pop" hidden>
+                    <button type="button" class="menu-item" id="remarkBtn">Edit remark</button>
+                    <button type="button" class="menu-item" id="friendBtn">Add friend</button>
+                    <button type="button" class="menu-item danger" id="removeFriendBtn">Delete friend</button>
+                    <button type="button" class="menu-item danger" id="deleteChatBtn">Delete chat</button>
+                  </div>
+                </div>
+                <button type="button" class="head-btn" id="groupInfoBtn" hidden>Group</button>
               </div>
             </header>
 
@@ -67,6 +82,11 @@
     </main>
   </div>
 
+  <!-- 右键菜单：聊天列表 / Right-click menu for the chat list -->
+  <div id="ctxMenu" class="menu-pop ctx-menu" hidden>
+    <button type="button" class="menu-item danger" id="ctxDeleteChat">Delete chat</button>
+  </div>
+
   <!-- Friends dialog -->
   <dialog id="friendsDialog" class="group-dialog">
     <div class="group-box">
@@ -79,7 +99,7 @@
     </div>
   </dialog>
 
-  <!-- Group info dialog: rename / remove members / leave -->
+  <!-- Group info dialog: rename / add / remove members / leave -->
   <dialog id="groupInfoDialog" class="group-dialog">
     <div class="group-box">
       <h2>Group info</h2>
@@ -87,6 +107,7 @@
         <input type="text" id="renameInput" class="group-input" placeholder="Group name" maxlength="50">
         <button type="button" id="renameBtn" class="btn btn-primary">Save</button>
       </div>
+      <button type="button" id="addMembersBtn" class="btn btn-ghost" hidden>+ Add members</button>
       <div id="groupMembers" class="group-users friends-body"></div>
       <p id="groupInfoError" class="group-error"></p>
       <div class="group-actions">
@@ -107,6 +128,20 @@
       <div class="group-actions">
         <button type="button" id="cancelGroup" class="btn btn-ghost">Cancel</button>
         <button type="button" id="createGroupBtn" class="btn btn-primary">Create</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Add members dialog -->
+  <dialog id="addMembersDialog" class="group-dialog">
+    <div class="group-box">
+      <h2>Add members</h2>
+      <input type="search" id="addMemberSearch" class="group-input" placeholder="Search friends..." autocomplete="off">
+      <div id="addMemberList" class="group-users"></div>
+      <p id="addMemberError" class="group-error"></p>
+      <div class="group-actions">
+        <button type="button" id="cancelAddMembers" class="btn btn-ghost">Cancel</button>
+        <button type="button" id="confirmAddMembers" class="btn btn-primary">Add</button>
       </div>
     </div>
   </dialog>
