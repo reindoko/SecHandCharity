@@ -6,7 +6,7 @@
 import { supabaseClient } from "/assets/js/supabase-client.js";
 
 const BUCKET = "media";
-const MAX_IMAGE_MB = 5;
+const MAX_IMAGE_MB = 10;
 const BASE_TITLE = "SecHandCharity";
 const STATUS_PENDING = "Pending";
 const STATUS_ACCEPTED = "Accepted";
