@@ -1,7 +1,7 @@
 // =====================================================================
 // 消息模块 / Messaging module
 // C 发送 · R 查看 · U 编辑 · D 删除 + 图片附件 + 群聊 + 未读数
-// Send · View · Edit · Delete + image attachments + group chat + unread counts
+// + 合并菜单 + 点头像看资料 + 群聊添加成员 + 三点菜单(备注/删除好友)
 // =====================================================================
 import { supabaseClient } from "/assets/js/supabase-client.js";
 
@@ -31,6 +31,10 @@ const previewImg = $("previewImg");
 const removeImage = $("removeImage");
 const sendBtn = messageForm.querySelector(".send-btn");
 
+// 合并菜单 / combined menu
+const menuBtn = $("menuBtn");
+const menuPop = $("menuPop");
+
 // 群组相关 / group-related
 const newGroupBtn = $("newGroupBtn");
 const groupDialog = $("groupDialog");
@@ -50,6 +54,11 @@ const closeFriends = $("closeFriends");
 const headActions = $("headActions");
 const remarkBtn = $("remarkBtn");
 const friendBtn = $("friendBtn");
+const removeFriendBtn = $("removeFriendBtn");
+const deleteChatBtn = $("deleteChatBtn");
+const moreWrap = $("moreWrap");
+const moreBtn = $("moreBtn");
+const morePop = $("morePop");
 const friendSearch = $("friendSearch");
 
 // 群管理相关 / group management
@@ -62,6 +71,15 @@ const groupMembers = $("groupMembers");
 const groupInfoError = $("groupInfoError");
 const leaveGroupBtn = $("leaveGroupBtn");
 const closeGroupInfo = $("closeGroupInfo");
+
+// 添加成员 / add members
+const addMembersBtn = $("addMembersBtn");
+const addMembersDialog = $("addMembersDialog");
+const addMemberSearch = $("addMemberSearch");
+const addMemberList = $("addMemberList");
+const addMemberError = $("addMemberError");
+const cancelAddMembers = $("cancelAddMembers");
+const confirmAddMembers = $("confirmAddMembers");
 
 // ---------- 状态 / State ----------
 let me = null;
@@ -76,6 +94,17 @@ let reads = new Map();
 let members = new Map();
 let friendships = [];
 let remarks = new Map();
+// 删除聊天只存在本浏览器（不改数据库） / "Delete chat" is stored in this browser only (no database change)
+let hidden = new Map();   // String(chatroomId) -> 我清空聊天的时间 / when I cleared this chat
+const hiddenKey = () => `msg_hidden_${me.id}`;
+function loadHidden() {
+    try { return new Map(Object.entries(JSON.parse(localStorage.getItem(hiddenKey()) || "{}"))); }
+    catch { return new Map(); }
+}
+function saveHidden() {
+    try { localStorage.setItem(hiddenKey(), JSON.stringify(Object.fromEntries(hidden))); }
+    catch { /* storage unavailable */ }
+}
 const profiles = new Map();
 const items = new Map();
 
@@ -91,11 +120,17 @@ const partnerId = (room) => (!room || room.is_group ? null : room.donor_id === m
 const displayName = (id) => remarks.get(id) || nameOf(id);
 const roomName = (room) => (room.is_group ? room.name || "Group" : displayName(partnerId(room)));
 
+// 个人资料页链接 / Profile page link
+const profileUrl = (id) => `/modules/profile/profile.html?id=${encodeURIComponent(id)}`;
+
 function avatarHTML(id) {
     const p = profiles.get(id);
     return p?.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : esc(initials(nameOf(id)));
 }
-const roomAvatarHTML = (room) => (room.is_group ? "👥" : avatarHTML(partnerId(room)));
+
+// 群头像：白色线条图标（取代紫色 emoji） / Group avatar: white line icon (replaces purple emoji)
+const GROUP_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+const roomAvatarHTML = (room) => (room.is_group ? GROUP_SVG : avatarHTML(partnerId(room)));
 
 function formatTime(iso) {
     const d = new Date(iso);
@@ -117,7 +152,10 @@ function firstPhoto(photo_urls) {
     return String(photo_urls).split(",")[0].trim();
 }
 
-const roomMessages = (roomId) => messages.filter((m) => m.chatroom_id === roomId);
+const roomMessages = (roomId) => {
+    const since = ts(hidden.get(String(roomId)));
+    return messages.filter((m) => m.chatroom_id === roomId && ts(m.created_at) > since);
+};
 const lastMessage = (roomId) => { const l = roomMessages(roomId); return l[l.length - 1] || null; };
 const previewText = (m) => (m.message ? m.message : m.image_url ? "📷 Photo" : "");
 
@@ -126,6 +164,28 @@ function listPreview(room, m) {
     if (!room.is_group) return base;
     return `${m.sender_id === me.id ? "You" : displayName(m.sender_id)}: ${base}`;
 }
+
+// ---------- 菜单 / Menus (左边 + 菜单、聊天顶部 ⋯ 菜单) ----------
+menuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    morePop.hidden = true;
+    menuPop.hidden = !menuPop.hidden;
+});
+menuPop.addEventListener("click", () => { menuPop.hidden = true; });
+
+moreBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    menuPop.hidden = true;
+    morePop.hidden = !morePop.hidden;
+});
+morePop.addEventListener("click", () => { morePop.hidden = true; });
+
+document.addEventListener("click", (e) => {
+    if (!e.target.closest(".menu-wrap")) { menuPop.hidden = true; morePop.hidden = true; }
+});
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { menuPop.hidden = true; morePop.hidden = true; }
+});
 
 // ---------- 未读 / Unread ----------
 function unreadCount(room) {
@@ -235,6 +295,7 @@ async function loadRoomsAndMessages() {
     if (mem.error) console.error("chatroom_members:", mem.error.message);
 
     reads = new Map((mem.data || []).map((x) => [x.chatroom_id, x.last_read_at]));
+    hidden = loadHidden();
     rooms = (one.data || []).filter((r) => !r.is_group);
     members = new Map();
 
@@ -262,8 +323,10 @@ async function loadRoomsAndMessages() {
 }
 
 // ---------- 画面渲染 / Render ----------
+const isClearedRoom = (r) => !r.is_group && r.id !== null && !!hidden.get(String(r.id)) && !lastMessage(r.id);
+
 function listRooms() {
-    const all = [...rooms];
+    const all = rooms.filter((r) => isActive(r) || !isClearedRoom(r));
     if (active && active.id === null) all.push(active);
     return all.sort((a, b) => {
         const ta = lastMessage(a.id)?.created_at || a.created_at || "9999";
@@ -339,14 +402,19 @@ async function renderChat() {
                </a>`
             : "";
         const text = m.message ? `<div class="bubble">${esc(m.message)}</div>` : "";
+        const avatar = mine ? "" : `
+            <a class="avatar msg-avatar" href="${profileUrl(m.sender_id)}" title="View profile">${avatarHTML(m.sender_id)}</a>`;
         return `${card}
         <div class="msg ${mine ? "mine" : "theirs"}" data-id="${m.id}">
             ${mine ? `<div class="msg-actions">
                 ${m.message || !m.image_url ? `<button type="button" data-act="edit">Edit</button>` : ""}
                 <button type="button" data-act="delete" class="danger">Delete</button>
             </div>` : ""}
-            ${sender}${image}${text}
-            <div class="meta">${formatTime(m.created_at)}${m.edited_at ? " · edited" : ""}</div>
+            ${avatar}
+            <div class="msg-body">
+                ${sender}${image}${text}
+                <div class="meta">${formatTime(m.created_at)}${m.edited_at ? " · edited" : ""}</div>
+            </div>
         </div>`;
     }).join("");
 
@@ -360,27 +428,36 @@ function renderChatHead() {
     chatAvatar.innerHTML = roomAvatarHTML(active);
     chatAvatar.classList.toggle("group", !!active.is_group);
 
+    // 单聊时点头像看资料 / Click header avatar to view profile (1-on-1 only)
+    const canOpenProfile = !active.is_group;
+    chatAvatar.classList.toggle("clickable", canOpenProfile);
+    chatAvatar.title = canOpenProfile ? "View profile" : "";
+
     if (active.is_group) {
         const n = members.get(active.id)?.length;
         chatName.textContent = roomName(active) + (n ? ` · ${n} members` : "");
         headActions.hidden = false;
-        remarkBtn.hidden = true;
-        friendBtn.hidden = true;
+        moreWrap.hidden = true;
         groupInfoBtn.hidden = false;
         return;
     }
     const pid = partnerId(active);
     chatName.textContent = remarks.has(pid) ? `${remarks.get(pid)} (${nameOf(pid)})` : nameOf(pid);
     headActions.hidden = false;
-    remarkBtn.hidden = false;
-    friendBtn.hidden = false;
+    moreWrap.hidden = false;
     groupInfoBtn.hidden = true;
 
     const st = friendStatus(pid);
-    friendBtn.textContent = { none: "➕ Add friend", sent: "⏳ Requested", received: "✅ Accept request", friends: "👥 Friends" }[st];
-    friendBtn.disabled = st === "sent" || st === "friends";
-    remarkBtn.textContent = remarks.has(pid) ? "✏️ Edit remark" : "✏️ Remark";
+    remarkBtn.textContent = remarks.has(pid) ? "Edit remark" : "Remark";
+    friendBtn.hidden = st === "friends";
+    friendBtn.disabled = st === "sent";
+    friendBtn.textContent = { none: "Add friend", sent: "Requested", received: "Accept request", friends: "" }[st];
+    removeFriendBtn.hidden = st !== "friends";
 }
+
+chatAvatar.addEventListener("click", () => {
+    if (active && !active.is_group) location.href = profileUrl(partnerId(active));
+});
 
 function itemCardHTML(it, mine) {
     if (!it) return "";
@@ -587,6 +664,7 @@ function refreshFriendUI() {
     updateFriendsBadge();
     if (friendsDialog.open) renderFriends();
     if (groupInfoDialog.open) renderGroupInfo();
+    if (addMembersDialog.open) renderAddMembers();
     renderList();
     renderChatHead();
 }
@@ -651,6 +729,83 @@ remarkBtn.addEventListener("click", () => {
 friendBtn.addEventListener("click", () => {
     if (active && !active.is_group) sendFriendRequest(partnerId(active));
 });
+removeFriendBtn.addEventListener("click", () => {
+    if (!active || active.is_group) return;
+    const pid = partnerId(active);
+    removeFriendship(friendRowOf(pid), `Remove ${displayName(pid)} from your friends?`);
+});
+
+// 删除聊天：只对自己生效，记录"清空时间" / Delete chat: only for me, stores a cleared-at time
+async function deleteChat(room = active) {
+    if (!room || room.is_group) return;
+    const wasActive = isActive(room);
+
+    // 还没发过消息的草稿聊天，直接关掉 / Unsaved draft chat: just close it
+    if (room.id === null) {
+        if (wasActive) {
+            active = null;
+            stopEditing();
+            clearImage();
+        }
+        renderList();
+        renderChat();
+        return;
+    }
+
+    if (!confirm(`Delete chat with ${displayName(partnerId(room))}?\nThis only clears it for you. The other person keeps their copy.`)) return;
+
+    const roomId = room.id;
+    // 用最后一条消息的时间，避免本机和服务器时钟不一致 / use last message time to avoid clock skew
+    const cutoff = lastMessage(roomId)?.created_at || new Date().toISOString();
+
+    hidden.set(String(roomId), cutoff);
+    saveHidden();
+    if (wasActive) {
+        active = null;
+        stopEditing();
+        clearImage();
+    }
+    renderList();
+    renderChat();
+}
+deleteChatBtn.addEventListener("click", () => deleteChat());
+
+// ---------- 右键聊天项 → Delete chat / Right-click a chat → Delete chat ----------
+const ctxMenu = $("ctxMenu");
+const ctxDeleteChat = $("ctxDeleteChat");
+let ctxRoom = null;
+
+const hideCtx = () => { ctxMenu.hidden = true; ctxRoom = null; };
+
+chatList.addEventListener("contextmenu", (e) => {
+    const li = e.target.closest(".chat-item");
+    if (!li) return;
+    const key = li.dataset.room;
+    const room = key === "draft" ? active : rooms.find((r) => String(r.id) === key);
+    if (!room || room.is_group) return;      // 群聊用 Leave group / groups use "Leave group"
+
+    e.preventDefault();
+    menuPop.hidden = true;
+    morePop.hidden = true;
+    ctxRoom = room;
+    ctxMenu.hidden = false;
+    const x = Math.min(e.clientX, window.innerWidth - ctxMenu.offsetWidth - 8);
+    const y = Math.min(e.clientY, window.innerHeight - ctxMenu.offsetHeight - 8);
+    ctxMenu.style.left = Math.max(8, x) + "px";
+    ctxMenu.style.top = Math.max(8, y) + "px";
+});
+
+ctxDeleteChat.addEventListener("click", () => {
+    const room = ctxRoom;
+    hideCtx();
+    deleteChat(room);
+});
+
+document.addEventListener("click", hideCtx);
+document.addEventListener("contextmenu", (e) => { if (!e.target.closest(".chat-item")) hideCtx(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideCtx(); });
+window.addEventListener("resize", hideCtx);
+chatList.addEventListener("scroll", hideCtx);
 
 function chatWith(id) {
     friendsDialog.close();
@@ -671,7 +826,7 @@ function friendItem(id, buttons) {
     const rm = remarks.get(id);
     return `
     <div class="friend-row">
-        <span class="avatar">${avatarHTML(id)}</span>
+        <a class="avatar" href="${profileUrl(id)}" title="View profile">${avatarHTML(id)}</a>
         <span class="friend-name">
             <strong>${esc(displayName(id))}</strong>
             ${rm ? `<small>${esc(nameOf(id))}</small>` : ""}
@@ -751,7 +906,7 @@ groupUserSearch.addEventListener("input", renderGroupUsers);
 function renderGroupUsers() {
     const all = friendIds();
     if (!all.length) {
-        groupUsers.innerHTML = `<div class="list-empty">You have no friends yet.<br>Add friends from a chat first.</div>`;
+        groupUsers.innerHTML = `<div class="list-empty">You have no friends yet.<br>Add friends first from the + menu.</div>`;
         return;
     }
     const q = groupUserSearch.value.trim().toLowerCase();
@@ -880,6 +1035,9 @@ closeGroupInfo.addEventListener("click", () => groupInfoDialog.close());
 
 function renderGroupInfo() {
     if (!active || !active.is_group) return;
+    // 只有群主能添加成员（想让所有成员都能拉人，改成 false） / Owner-only add members
+    addMembersBtn.hidden = !isOwner(active);
+
     const ids = members.get(active.id) || [];
     const owner = active.created_by;
     const sorted = [...ids].sort((a, b) =>
@@ -897,7 +1055,7 @@ function renderGroupInfo() {
         }
         return `
         <div class="friend-row">
-            <span class="avatar">${avatarHTML(id)}</span>
+            <a class="avatar" href="${profileUrl(id)}" title="View profile">${avatarHTML(id)}</a>
             <span class="friend-name">
                 <strong>${esc(displayName(id))}</strong>
                 ${tags ? `<small>${tags}</small>` : ""}
@@ -936,12 +1094,14 @@ groupMembers.addEventListener("click", async (e) => {
         await sendFriendRequest(uid);
     } else if (b.dataset.act === "kick") {
         if (!confirm(`Remove ${displayName(uid)} from this group?`)) return;
-        const { error } = await supabaseClient
-            .from("chatroom_members")
-            .delete()
-            .eq("chatroom_id", active.id)
-            .eq("user_id", uid);
-        if (error) { groupInfoError.textContent = "Could not remove: " + error.message; return; }
+        const { data: kicked, error } = await supabaseClient.rpc("kick_group_member", {
+            p_chatroom_id: active.id,
+            p_target_user_id: uid,
+        });
+        if (error || !kicked) {
+            groupInfoError.textContent = "Could not remove: " + (error?.message || "Permission denied");
+            return;
+        }
         groupInfoError.textContent = "";
         members.set(active.id, (members.get(active.id) || []).filter((x) => x !== uid));
         renderGroupInfo();
@@ -995,6 +1155,78 @@ leaveGroupBtn.addEventListener("click", async () => {
     renderChat();
 });
 
+// ---------- 群聊：添加成员 / Add members to an existing group ----------
+const addPicked = new Set();
+
+function addCandidates() {
+    const inGroup = new Set(members.get(active.id) || []);
+    return friendIds().filter((id) => !inGroup.has(id));
+}
+
+function renderAddMembers() {
+    if (!active || !active.is_group) return;
+    const all = addCandidates();
+    if (!all.length) {
+        addMemberList.innerHTML = `<div class="list-empty">No friends available to add.</div>`;
+        return;
+    }
+    const q = addMemberSearch.value.trim().toLowerCase();
+    const list = all.filter((id) => `${displayName(id)} ${nameOf(id)}`.toLowerCase().includes(q));
+    addMemberList.innerHTML = list.length
+        ? list.map((id) => `
+            <label class="group-user">
+                <span class="avatar">${avatarHTML(id)}</span>
+                <span>${esc(displayName(id))}</span>
+                <input type="checkbox" data-id="${esc(id)}" ${addPicked.has(id) ? "checked" : ""}>
+            </label>`).join("")
+        : `<div class="list-empty">No friends found</div>`;
+}
+
+addMembersBtn.addEventListener("click", async () => {
+    if (!active || !active.is_group || !isOwner(active)) return;
+    addPicked.clear();
+    addMemberSearch.value = "";
+    addMemberError.textContent = "";
+    await refreshGroupMembers(active.id);   // 先刷新，避免重复添加 / refresh first to avoid duplicates
+    addMembersDialog.showModal();
+    renderAddMembers();
+});
+cancelAddMembers.addEventListener("click", () => addMembersDialog.close());
+addMemberSearch.addEventListener("input", renderAddMembers);
+addMemberList.addEventListener("change", (e) => {
+    const id = e.target.dataset.id;
+    if (!id) return;
+    e.target.checked ? addPicked.add(id) : addPicked.delete(id);
+});
+
+confirmAddMembers.addEventListener("click", async () => {
+    if (!active || !active.is_group) return;
+    const roomId = active.id;
+    const inGroup = new Set(members.get(roomId) || []);
+    const chosen = [...addPicked].filter((id) => friendIds().includes(id) && !inGroup.has(id));
+    if (!chosen.length) { addMemberError.textContent = "Pick at least one friend."; return; }
+
+    addMemberError.textContent = "";
+    confirmAddMembers.disabled = true;
+    try {
+        const now = new Date().toISOString();
+        const { error } = await supabaseClient
+            .from("chatroom_members")
+            .insert(chosen.map((uid) => ({ chatroom_id: roomId, user_id: uid, last_read_at: now })));
+        if (error) throw error;
+
+        members.set(roomId, [...(members.get(roomId) || []), ...chosen]);
+        await loadProfiles(chosen);
+        addMembersDialog.close();
+        renderGroupInfo();
+        renderChatHead();
+    } catch (err) {
+        addMemberError.textContent = "Could not add: " + (err.message || err);
+    } finally {
+        confirmAddMembers.disabled = false;
+    }
+});
+
 async function syncGroups() {
     if (!me) return;
     const mem = await supabaseClient.from("chatroom_members").select("chatroom_id").eq("user_id", me.id);
@@ -1018,6 +1250,7 @@ async function syncGroups() {
         stopEditing();
         clearImage();
         if (groupInfoDialog.open) groupInfoDialog.close();
+        if (addMembersDialog.open) addMembersDialog.close();
     }
     renderList();
     if (activeGone) renderChat(); else renderChatHead();
