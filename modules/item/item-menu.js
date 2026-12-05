@@ -18,9 +18,11 @@ const STATUS_OPTIONS = [
 const itemsListEl = document.getElementById("items-list");
 const paginationEl = document.getElementById("items-pagination");
 const pageErrorEl = document.getElementById("items-page-error");
+const filterButtons = document.querySelectorAll(".filter-pill");
 
 let currentUser = null;
 let userItems = [];
+let activeFilter = "all";
 let currentPage = 1;
 const armedDeleteIds = new Map();
 
@@ -48,6 +50,11 @@ function getStatusLabel(status) {
 
 function getStatusTriggerClass(status) {
   return `status-dropdown-trigger--${normalizeStatus(status)}`;
+}
+
+function getFilteredItems() {
+  if (activeFilter === "all") return userItems;
+  return userItems.filter((item) => normalizeStatus(item.status) === activeFilter);
 }
 
 function getItemPermissions(status) {
@@ -162,10 +169,10 @@ function escapeHtml(str) {
     .replaceAll("'", "&#39;");
 }
 
-function renderPagination(totalPages) {
+function renderPagination(totalItems, totalPages) {
   if (!paginationEl) return;
 
-  if (userItems.length <= ITEMS_PER_PAGE || totalPages <= 1) {
+  if (totalItems <= ITEMS_PER_PAGE || totalPages <= 1) {
     paginationEl.innerHTML = "";
     paginationEl.classList.add("is-hidden");
     return;
@@ -190,25 +197,30 @@ function renderPagination(totalPages) {
 function renderItems() {
   if (!itemsListEl) return;
 
-  if (!userItems.length) {
+  const filteredItems = getFilteredItems();
+
+  if (!filteredItems.length) {
     currentPage = 1;
-    itemsListEl.innerHTML = `<p class="items-empty-state">No posted items yet. Click <strong>+ New Item</strong> to create one.</p>`;
-    renderPagination(0);
+    itemsListEl.innerHTML =
+      activeFilter === "all"
+        ? `<p class="items-empty-state">No posted items yet. Click <strong>+ New Item</strong> to create one.</p>`
+        : `<p class="items-empty-state">No <strong>${escapeHtml(getStatusLabel(activeFilter))}</strong> items found.</p>`;
+    renderPagination(0, 0);
     return;
   }
 
-  const totalPages = Math.max(1, Math.ceil(userItems.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / ITEMS_PER_PAGE));
   if (currentPage > totalPages) {
     currentPage = totalPages;
   }
 
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const pageItems = userItems.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  const pageItems = filteredItems.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   itemsListEl.innerHTML = pageItems
     .map((item, idx) => {
       const globalIdx = startIndex + idx;
-      const displayNumber = userItems.length - globalIdx;
+      const displayNumber = filteredItems.length - globalIdx;
       const status = normalizeStatus(item.status);
       const { canEdit, canComplete, canDelete } = getItemPermissions(status);
       const thumbUrl = getThumbnailUrl(item);
@@ -304,14 +316,25 @@ function renderItems() {
     })
     .join("");
 
-  renderPagination(totalPages);
+  renderPagination(filteredItems.length, totalPages);
 }
+
+filterButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    filterButtons.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeFilter = btn.dataset.filter || "all";
+    currentPage = 1;
+    renderItems();
+  });
+});
 
 paginationEl?.addEventListener("click", (event) => {
   const navBtn = event.target.closest("button[data-page-nav]");
   if (!navBtn) return;
 
-  const totalPages = Math.max(1, Math.ceil(userItems.length / ITEMS_PER_PAGE));
+  const filteredItems = getFilteredItems();
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / ITEMS_PER_PAGE));
 
   if (navBtn.dataset.pageNav === "prev" && currentPage > 1) {
     currentPage -= 1;
@@ -408,7 +431,7 @@ async function loadUserItems() {
     if (itemsListEl) {
       itemsListEl.innerHTML = `<p class="items-empty-state">Unable to load items right now.</p>`;
     }
-    renderPagination(0);
+    renderPagination(0, 0);
     return;
   }
 

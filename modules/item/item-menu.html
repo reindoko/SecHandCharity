@@ -17,7 +17,16 @@
       <div class="items-panel">
         <div class="items-header">
           <h2 class="items-title">Posted Items</h2>
-          <a href="./item-post.html" id="new-item-btn" class="new-item-btn">+ New Item</a>
+          <div class="items-header-actions">
+            <div class="items-filter-bar" role="tablist" aria-label="Filter items by status">
+              <button type="button" class="filter-pill active" data-filter="all">All</button>
+              <button type="button" class="filter-pill" data-filter="available">Available</button>
+              <button type="button" class="filter-pill" data-filter="reserved">Reserved</button>
+              <button type="button" class="filter-pill" data-filter="completed">Completed</button>
+              <button type="button" class="filter-pill" data-filter="drafted">Drafted</button>
+            </div>
+            <a href="./item-post.html" id="new-item-btn" class="new-item-btn">+ New Item</a>
+          </div>
         </div>
 
         <div class="items-status-bar">
