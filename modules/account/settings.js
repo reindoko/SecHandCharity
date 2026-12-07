@@ -23,7 +23,6 @@ const publicProfileLink = document.getElementById("view-public-profile-link");
 
 const saveBtn = document.getElementById("save-settings-btn");
 const cancelBtn = document.getElementById("cancel-settings-btn");
-const formError = document.getElementById("settings-form-error");
 const changePasswordBtn = document.getElementById("change-password-btn");
 const signOutBtn = document.getElementById("sign-out-btn");
 const deleteAccountBtn = document.getElementById("delete-account-btn");
@@ -32,8 +31,90 @@ const deleteAccountNote = deleteAccountBtn?.nextElementSibling;
 let currentUser = null;
 let currentProfile = null;
 let selectedLocation = "";
+let pendingAvatarFile = null;
+let pendingAvatarPreviewUrl = "";
 let isDeleteArmed = false;
 let deleteResetTimer = null;
+
+function revokePendingPreview() {
+  if (pendingAvatarPreviewUrl) {
+    URL.revokeObjectURL(pendingAvatarPreviewUrl);
+    pendingAvatarPreviewUrl = "";
+  }
+  pendingAvatarFile = null;
+  if (avatarFileInput) {
+    avatarFileInput.value = "";
+  }
+}
+
+function clearAvatarSlot() {
+  const frame = avatarImg?.parentElement;
+  if (!frame) return;
+
+  if (avatarImg) {
+    avatarImg.hidden = true;
+    avatarImg.alt = "";
+    avatarImg.removeAttribute("src");
+  }
+
+  const fallback = frame.querySelector(".settings-avatar-fallback");
+  if (fallback) {
+    fallback.remove();
+  }
+}
+
+function getAvatarInitial(name) {
+  const trimmed = String(name ?? "").trim();
+  return trimmed ? trimmed.charAt(0).toUpperCase() : "U";
+}
+
+function showLetterAvatar(name) {
+  const frame = avatarImg?.parentElement;
+  if (!frame) return;
+
+  if (avatarImg) {
+    avatarImg.hidden = true;
+    avatarImg.alt = "";
+    avatarImg.removeAttribute("src");
+  }
+
+  let fallback = frame.querySelector(".settings-avatar-fallback");
+  if (!fallback) {
+    fallback = document.createElement("span");
+    fallback.className = "settings-avatar-fallback";
+    fallback.setAttribute("aria-hidden", "true");
+    frame.appendChild(fallback);
+  }
+  fallback.textContent = getAvatarInitial(name);
+  fallback.hidden = false;
+}
+
+function showConfirmedAvatar(avatarUrl, username) {
+  const frame = avatarImg?.parentElement;
+  const fallback = frame?.querySelector(".settings-avatar-fallback");
+  const cleanUrl = typeof avatarUrl === "string" ? avatarUrl.trim() : "";
+
+  if (!cleanUrl || !avatarImg) {
+    showLetterAvatar(username);
+    return;
+  }
+
+  if (fallback) fallback.hidden = true;
+  avatarImg.alt = `${username || "User"} avatar`;
+  avatarImg.hidden = true;
+  avatarImg.onload = () => {
+    if (avatarImg.src === cleanUrl) {
+      avatarImg.hidden = false;
+    }
+  };
+  avatarImg.onerror = () => {
+    showLetterAvatar(username);
+  };
+  avatarImg.src = cleanUrl;
+  if (avatarImg.complete && avatarImg.naturalWidth > 0) {
+    avatarImg.hidden = false;
+  }
+}
 
 function setError(id, msg = "") {
   const el = document.getElementById(id);
@@ -71,12 +152,15 @@ function lockAllFields() {
 
 function resetEditState() {
   clearAllErrors();
+  revokePendingPreview();
   if (currentProfile) {
     const savedLocation = currentProfile.location || "";
-    usernameInput.value = currentProfile.username || "";
+    const savedUsername = currentProfile.username || "";
+    usernameInput.value = savedUsername;
     selectedLocation = savedLocation;
     locationSearchInput.value = savedLocation;
     if (locationHiddenInput) locationHiddenInput.value = savedLocation;
+    showConfirmedAvatar(currentProfile.avatar_url, savedUsername || "User");
   }
   lockAllFields();
 }
@@ -223,6 +307,9 @@ locationSearchInput?.addEventListener("input", () => {
 });
 
 async function loadSettingsPage() {
+  revokePendingPreview();
+  clearAvatarSlot();
+
   const { data: { session }, error } = await supabaseClient.auth.getSession();
   if (error || !session?.user) {
     window.location.replace(LOGIN_URL);
@@ -249,6 +336,7 @@ async function loadSettingsPage() {
 
   currentProfile = profile;
   const savedLocation = profile.location || "";
+  const resolvedUsername = profile.username || currentUser.user_metadata?.username || "User";
   selectedLocation = savedLocation;
 
   usernameInput.value = profile.username || "";
@@ -256,9 +344,7 @@ async function loadSettingsPage() {
   locationSearchInput.value = savedLocation;
   locationHiddenInput.value = savedLocation;
 
-  if (profile.avatar_url) {
-    avatarImg.src = profile.avatar_url;
-  }
+  showConfirmedAvatar(profile.avatar_url, resolvedUsername);
 
   const stats = await loadProfileStats(currentUser.id);
   document.getElementById("profile-rating").textContent = stats.ratingAvg.toFixed(1);
@@ -303,78 +389,77 @@ saveBtn?.addEventListener("click", async () => {
 
   saveBtn.disabled = true;
   if (cancelBtn) cancelBtn.disabled = true;
+  if (changeAvatarBtn) changeAvatarBtn.disabled = true;
   saveBtn.textContent = "Saving...";
 
   try {
+    let avatarUrlToSave = currentProfile?.avatar_url || null;
+
+    if (pendingAvatarFile) {
+      const ext =
+        (pendingAvatarFile.name.split(".").pop() || "png")
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "") || "png";
+      const path = `${currentUser.id}/${Date.now()}.${ext}`;
+
+      const { error: uploadError } = await supabaseClient.storage
+        .from(AVATAR_BUCKET)
+        .upload(path, pendingAvatarFile, { contentType: pendingAvatarFile.type, upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabaseClient.storage
+        .from(AVATAR_BUCKET)
+        .getPublicUrl(path);
+
+      avatarUrlToSave = publicUrl;
+    }
+
     const { error: updateProfileError } = await supabaseClient
       .from("user_profiles")
       .update({
         username: newUsername,
         location: newLocation,
+        avatar_url: avatarUrlToSave,
       })
       .eq("id", currentUser.id);
 
     if (updateProfileError) throw updateProfileError;
 
-    currentProfile = {
-      ...currentProfile,
-      username: newUsername,
-      location: newLocation,
-    };
-    selectedLocation = newLocation;
-    locationSearchInput.value = newLocation;
-    if (locationHiddenInput) locationHiddenInput.value = newLocation;
-    lockAllFields();
+    if (pendingAvatarPreviewUrl) {
+      URL.revokeObjectURL(pendingAvatarPreviewUrl);
+      pendingAvatarPreviewUrl = "";
+    }
+    pendingAvatarFile = null;
+
+    window.location.reload();
   } catch (err) {
     setError("settings-form-error", err.message || "Failed to update settings.");
-  } finally {
     saveBtn.disabled = false;
     if (cancelBtn) cancelBtn.disabled = false;
+    if (changeAvatarBtn) changeAvatarBtn.disabled = false;
     saveBtn.textContent = "Save Changes";
   }
 });
 
 changeAvatarBtn?.addEventListener("click", () => avatarFileInput?.click());
 
-avatarFileInput?.addEventListener("change", async (e) => {
+avatarFileInput?.addEventListener("change", (e) => {
   const file = e.target.files?.[0];
   if (!file || !currentUser) return;
   clearAllErrors();
 
-  const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
-  const path = `${currentUser.id}/${Date.now()}.${ext}`;
-
-  changeAvatarBtn.disabled = true;
-  changeAvatarBtn.textContent = "Uploading...";
-
-  try {
-    const { error: uploadError } = await supabaseClient.storage
-      .from(AVATAR_BUCKET)
-      .upload(path, file, { contentType: file.type, upsert: true });
-
-    if (uploadError) throw uploadError;
-
-    const { data: { publicUrl } } = supabaseClient.storage
-      .from(AVATAR_BUCKET)
-      .getPublicUrl(path);
-
-    const { error: dbError } = await supabaseClient
-      .from("user_profiles")
-      .update({ avatar_url: publicUrl })
-      .eq("id", currentUser.id);
-
-    if (dbError) throw dbError;
-
-    avatarImg.src = publicUrl;
-    const sidebarAvatar = document.querySelector(".sidebar-avatar");
-    if (sidebarAvatar) sidebarAvatar.src = publicUrl;
-  } catch (err) {
-    setError("settings-form-error", err.message || "Failed to upload photo.");
-  } finally {
-    changeAvatarBtn.disabled = false;
-    changeAvatarBtn.textContent = "Change Photo";
-    avatarFileInput.value = "";
+  if (pendingAvatarPreviewUrl) {
+    URL.revokeObjectURL(pendingAvatarPreviewUrl);
+    pendingAvatarPreviewUrl = "";
   }
+
+  pendingAvatarFile = file;
+  pendingAvatarPreviewUrl = URL.createObjectURL(file);
+
+  const activeUsername = usernameInput?.value.trim() || currentProfile?.username || "User";
+  showConfirmedAvatar(pendingAvatarPreviewUrl, activeUsername);
+  showActionButtons();
 });
 
 changePasswordBtn?.addEventListener("click", () => {

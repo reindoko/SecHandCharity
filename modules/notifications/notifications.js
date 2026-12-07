@@ -62,11 +62,18 @@ function renderPagination(totalItems) {
     const totalPages = Math.ceil(totalItems / PAGE_SIZE);
     if (currentPage > totalPages) currentPage = totalPages;
 
+    const backBtn = currentPage > 1
+        ? `<button type="button" class="page-btn" data-page="prev">Back</button>`
+        : "";
+    const nextBtn = currentPage < totalPages
+        ? `<button type="button" class="page-btn" data-page="next">Next</button>`
+        : "";
+
     notifPagination.hidden = false;
     notifPagination.innerHTML = `
-        <button type="button" class="page-btn" data-page="prev" ${currentPage <= 1 ? "disabled" : ""}>Back</button>
+        ${backBtn}
         <span class="page-label">Page ${currentPage}</span>
-        <button type="button" class="page-btn" data-page="next" ${currentPage >= totalPages ? "disabled" : ""}>Next</button>
+        ${nextBtn}
     `;
 }
 
@@ -236,7 +243,7 @@ notifList.addEventListener("keydown", (e) => {
 
 notifPagination.addEventListener("click", (e) => {
     const btn = e.target.closest(".page-btn");
-    if (!btn || btn.disabled) return;
+    if (!btn) return;
     if (btn.dataset.page === "prev") currentPage = Math.max(1, currentPage - 1);
     if (btn.dataset.page === "next") currentPage += 1;
     renderNotifications();

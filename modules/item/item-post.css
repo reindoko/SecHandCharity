@@ -1,49 +1,48 @@
 .post-page {
-  /* Color tokens / 颜色变量 */
-  --white: #ffffff;
-  --near-black-ink: #181c18;
-  --placeholder-ink-dark: #1c201c;
-  --placeholder-hint-grey: #4a504a;
-  --muted-grey: #555b55;
-  --menu-border-grey: #555555;
-  --menu-option-ink: #111111;
-  --scrollbar-grey: #6e736e;
-  --scrollbar-hover-grey: #555955;
+  /* Palette-derived & local tokens / 颜色变量 */
+  --near-black-ink: var(--dark-grey);
+  --placeholder-ink-dark: var(--dark-grey);
+  --placeholder-hint-grey: color-mix(in srgb, var(--dark-grey) 78%, var(--grey));
+  --muted-grey: var(--grey);
+  --menu-border-grey: var(--grey);
+  --menu-option-ink: var(--black);
+  --scrollbar-grey: var(--grey);
+  --scrollbar-hover-grey: color-mix(in srgb, var(--grey) 82%, var(--dark-grey));
 
-  --glass-card-bg: rgba(242, 243, 242, 0.8);
+  --glass-card-bg: color-mix(in srgb, var(--accent-light-green) 8%, rgba(255, 255, 255, 0.76));
   --glass-white-hover: rgba(255, 255, 255, 0.92);
   --glass-white-focus: rgba(255, 255, 255, 0.96);
   --glass-white-box: rgba(255, 255, 255, 0.68);
-  --input-bg-grey: rgba(235, 236, 235, 0.82);
+  --input-bg-grey: color-mix(in srgb, var(--grey) 16%, var(--white));
 
-  --border-dark-card: rgba(30, 34, 30, 0.78);
-  --border-dark-box: rgba(30, 34, 30, 0.75);
-  --border-dark-input: rgba(30, 34, 30, 0.45);
-  --divider-dark: rgba(30, 34, 30, 0.25);
-  --scrollbar-track-dark: rgba(30, 34, 30, 0.14);
+  --border-dark-card: color-mix(in srgb, var(--dark-grey) 78%, transparent);
+  --border-dark-box: color-mix(in srgb, var(--dark-grey) 75%, transparent);
+  --border-dark-input: color-mix(in srgb, var(--dark-grey) 45%, transparent);
+  --divider-dark: color-mix(in srgb, var(--dark-grey) 25%, transparent);
+  --scrollbar-track-dark: color-mix(in srgb, var(--dark-grey) 14%, transparent);
 
   --shadow-soft-black: rgba(0, 0, 0, 0.09);
   --shadow-btn-black: rgba(0, 0, 0, 0.25);
-  --remove-btn-bg: rgba(24, 28, 24, 0.76);
+  --remove-btn-bg: color-mix(in srgb, var(--dark-grey) 76%, transparent);
   --remove-btn-border: rgba(255, 255, 255, 0.92);
 
-  --title-green: #2b562b;
-  --hover-option-green-bg: rgba(148, 179, 117, 0.25);
+  --title-green: var(--header-text-green);
+  --hover-option-green-bg: color-mix(in srgb, var(--accent-dark-green) 25%, transparent);
 
-  --error-red: #b8291e;
-  --danger-hover-red: #c43b30;
+  --error-red: var(--dark-red);
+  --danger-hover-red: color-mix(in srgb, var(--dark-red) 82%, var(--black));
 
-  --btn-cancel-bg: #8f938f;
-  --btn-cancel-hover: #777b77;
-  --btn-cancel-active: #606460;
+  --btn-cancel-bg: var(--grey);
+  --btn-cancel-hover: color-mix(in srgb, var(--grey) 78%, var(--dark-grey));
+  --btn-cancel-active: color-mix(in srgb, var(--grey) 58%, var(--dark-grey));
 
-  --btn-draft-bg: #c7cac7;
-  --btn-draft-hover: #aeb2ae;
-  --btn-draft-active: #959995;
+  --btn-draft-bg: color-mix(in srgb, var(--grey) 32%, var(--white));
+  --btn-draft-hover: color-mix(in srgb, var(--grey) 48%, var(--white));
+  --btn-draft-active: color-mix(in srgb, var(--grey) 64%, var(--white));
 
-  --btn-submit-bg: #a5d35c;
-  --btn-submit-hover: #8ab843;
-  --btn-submit-active: #719c2d;
+  --btn-submit-bg: var(--accent-green);
+  --btn-submit-hover: var(--full-button-normal-green);
+  --btn-submit-active: var(--full-button-hover-dark-green);
 
   min-height: 100vh;
   width: 100%;

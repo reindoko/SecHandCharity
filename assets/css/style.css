@@ -1,14 +1,37 @@
 :root {
   /* Color tokens / 颜色变量 */
   --white: #ffffff;
-  --near-black: #111111;
-  --grey: #555555;
-  --muted-grey: #666666;
+  --grey: #8e928c;
+  --dark-grey: #383c36;
+  --black: #000000;
 
-  --bg-overlay-light-start: rgba(245, 245, 245, 0.5);
-  --bg-overlay-light-end: rgba(250, 250, 250, 0.6);
+  --link-green: #4f8135;
+  --button-border-dark-green: #93bd69;
+  --button-inside-light-green: #f0f8e9;
+  --full-button-normal-green: #78AD4A;
+  --full-button-hover-dark-green: #4f8135;
+  --header-text-green: #34872c;
+  --accent-light-green: #f0f7e9;
+  --accent-green: #a8d86b;
+  --accent-dark-green: #4aa346;
+
+  --red: #fdeceb;
+  --dark-red: #e5484d;
+
+  --yellow: #fff3df;
+  --dark-yellow: #f0a030;
+
+  --pink: #eabcc7;
+  --dark-pink: #c74b60;
+
+  --blue: #8cc5e3;
+  --dark-blue: #103247;
+
+  /* Transparent variants derived from palette */
+  --bg-overlay-light-start: rgba(255, 255, 255, 0.5);
+  --bg-overlay-light-end: rgba(255, 255, 255, 0.6);
   --dropdown-shadow-black: rgba(0, 0, 0, 0.14);
-  --option-hover-green-bg: rgba(148, 179, 117, 0.25);
+  --option-hover-green-bg: color-mix(in srgb, var(--accent-green) 25%, transparent);
 }
 
 /* All elemnts */
@@ -24,7 +47,7 @@ body {
   margin: 0;
   font-family: sans-serif;
   background-color: var(--white);
-  color: var(--near-black);
+  color: var(--dark-grey);
 }
 
 body::before {
@@ -85,7 +108,7 @@ body::before {
   border-radius: 10px;
   font-size: 0.9rem;
   line-height: 1.25;
-  color: var(--near-black);
+  color: var(--dark-grey);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -100,6 +123,6 @@ body::before {
 .location-combobox .location-option-empty {
   padding: 8px 12px;
   font-size: 0.85rem;
-  color: var(--muted-grey);
+  color: var(--grey);
   white-space: nowrap;
 }

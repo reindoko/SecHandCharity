@@ -111,8 +111,8 @@ function syncCartButtonUi() {
   addToCartBtnEl.classList.toggle("is-in-cart", isInCart);
   if (cartBtnLabelEl) {
     cartBtnLabelEl.textContent = isInCart
-      ? "View In Shopping Cart"
-      : "Add To Shopping Cart";
+      ? "View In Donation Basket"
+      : "Add To Donation Basket";
   }
 }
 
@@ -126,7 +126,11 @@ function syncFavouriteButtonUi() {
       : "Save To Favourites";
   }
   if (favouriteBtnHeartEl) {
-    favouriteBtnHeartEl.innerHTML = isFavourited ? "&#9829;" : "&#9825;";
+    favouriteBtnHeartEl.innerHTML = `
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 20.5s-7.5-4.7-9.5-9.7C1 7.3 3.7 4 7.2 4c2.1 0 3.9 1 4.8 2.5C12.9 5 14.7 4 16.8 4 20.3 4 23 7.3 21.5 10.8c-2 5-9.5 9.7-9.5 9.7Z"></path>
+      </svg>
+    `;
   }
 }
 

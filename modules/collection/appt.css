@@ -5,21 +5,22 @@
    侧边栏样式不在这里 / Sidebar styles are NOT in this file (see sidebar.css)
    ========================================================= */
 
-/* ---------- 颜色与阴影变量 / Colour & shadow variables ---------- */
-:root {
-    --green-50:  #f1f9ee;   /* 最浅绿 / lightest green */
-    --green-100: #e2f3dc;   /* 浅绿（悬停） / light green (hover) */
-    --green-300: #9ad78f;   /* 中绿（焦点边框） / mid green (focus border) */
-    --green-700: #2f7d33;   /* 最深绿（标题） / darkest green (titles) */
-    --green-800: #78ad4a;   /* 按钮、重点色 / buttons, accent */
-    --ink:       #1c2321;   /* 主要文字 / main text */
-    --ink-soft:  #5d6763;   /* 次要文字 / secondary text */
-    --ink-faint: #98a19d;   /* 提示文字 / hints */
-    --line:      #e8ebe9;   /* 分隔线、边框 / dividers, borders */
-    --surface:   rgba(255, 255, 255, 0.5);   /* 卡片白底（半透明） / card background (semi-transparent) */
-    --canvas:    #f5f7f6;   /* 浅灰底 / light grey */
-    --shadow-sm: 0 1px 2px rgba(20, 35, 25, .05);
-    --shadow-md: 0 6px 20px rgba(20, 35, 25, .07);
+/* ---------- 局部半透明变量 / Local translucent variables ---------- */
+.main-content {
+    --glass-surface: color-mix(in srgb, var(--white) 58%, transparent);
+    --canvas-soft: color-mix(in srgb, var(--white) 86%, var(--accent-light-green) 14%);
+    --line-soft: color-mix(in srgb, var(--dark-grey) 12%, transparent);
+    --ink-soft: color-mix(in srgb, var(--dark-grey) 72%, transparent);
+    --ink-faint: color-mix(in srgb, var(--grey) 80%, transparent);
+    --disabled-ink: color-mix(in srgb, var(--grey) 55%, transparent);
+
+    --shadow-sm: 0 1px 2px color-mix(in srgb, var(--dark-grey) 6%, transparent);
+    --shadow-md: 0 6px 20px color-mix(in srgb, var(--dark-grey) 8%, transparent);
+    --shadow-pop: 0 16px 40px color-mix(in srgb, var(--dark-grey) 20%, transparent);
+    --shadow-suggest: 0 12px 32px color-mix(in srgb, var(--dark-grey) 18%, transparent);
+    --shadow-green-btn: 0 3px 10px color-mix(in srgb, var(--full-button-normal-green) 35%, transparent);
+    --shadow-green-day: 0 3px 8px color-mix(in srgb, var(--full-button-normal-green) 40%, transparent);
+    --ring-green-focus: 0 0 0 3px color-mix(in srgb, var(--accent-dark-green) 15%, transparent);
 }
 
 [hidden] { display: none !important; }   /* hidden 属性必须真正隐藏 / make [hidden] really hide */
@@ -37,18 +38,18 @@
     box-sizing: border-box;
     padding: 17px 28px 18px;
     gap: 16px;
-    color: var(--ink);
+    color: var(--dark-grey);
 }
 
 /* 顶部标题栏：圆角卡片 / Top title bar: a rounded card */
 .sched-header {
     padding: 14px 24px;
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background: var(--glass-surface);
+    border: 1px solid var(--line-soft);
     border-radius: 20px;
     box-shadow: var(--shadow-md);
 }
-.sched-header h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+.sched-header h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; color: var(--dark-grey); }
 
 /* 页面主体：内容多时自己滚动 / Page body: scrolls on its own when the content is tall */
 .sched-body {
@@ -63,8 +64,8 @@
 
 /* ---------- 共用卡片 / Shared card ---------- */
 .sched-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background: var(--glass-surface);
+    border: 1px solid var(--line-soft);
     border-radius: 20px;
     box-shadow: var(--shadow-md);
 }
@@ -78,7 +79,7 @@
     overflow: hidden;                         /* 让圆角裁切内部 / clip the contents to the rounded corners */
 }
 .sched-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.sched-col + .sched-col { border-left: 1px solid var(--line); }   /* 两栏中间的分隔线 / divider between the columns */
+.sched-col + .sched-col { border-left: 1px solid var(--line-soft); }   /* 两栏中间的分隔线 / divider between the columns */
 
 .col-head {
     display: flex;
@@ -86,15 +87,15 @@
     justify-content: space-between;
     gap: 12px;
     padding: 16px 22px;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--line-soft);
 }
 .col-head h2 { margin: 0; font-size: 1.05rem; font-weight: 700; }
 .count-pill {
     min-width: 26px;
     padding: 2px 10px;
     border-radius: 999px;
-    background: var(--green-800);
-    color: #fff;
+    background: var(--full-button-normal-green);
+    color: var(--white);
     font-size: 0.8rem;
     font-weight: 700;
     text-align: center;
@@ -105,17 +106,17 @@
 
 .group-head {                                  /* 捐赠者分组标题 / donor group heading */
     padding: 10px 22px;
-    background: var(--canvas);
-    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--white) 82%, var(--accent-light-green) 18%);
+    border-bottom: 1px solid var(--line-soft);
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: .05em;
     text-transform: uppercase;
-    color: var(--green-700);
+    color: var(--header-text-green);
 }
-.s-item { border-bottom: 1px solid var(--line); }
+.s-item { border-bottom: 1px solid var(--line-soft); }
 .s-item .row { display: flex; align-items: center; gap: 16px; padding: 14px 22px; }
-.s-item .meta strong { display: block; font-size: 1rem; color: var(--green-700); }
+.s-item .meta strong { display: block; font-size: 1rem; color: var(--header-text-green); }
 .s-item .meta small { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--ink-soft); }
 .s-item .place { margin-top: 2px; font-size: 0.78rem; color: var(--ink-faint); }
 
@@ -124,8 +125,8 @@
     width: 76px; height: 76px;
     flex-shrink: 0;
     border-radius: 14px;
-    border: 1px solid var(--line);
-    background: linear-gradient(135deg, var(--green-100), var(--canvas));
+    border: 1px solid var(--line-soft);
+    background: linear-gradient(135deg, var(--button-inside-light-green), var(--canvas-soft));
     overflow: hidden;
     display: flex; align-items: center; justify-content: center;
     font-size: 1.6rem;
@@ -140,7 +141,7 @@
     z-index: 10;                               /* 建议列表要盖在地图上面 / the suggestion list must sit above the map */
     padding: 18px 22px 12px;
 }
-.loc-form label { display: block; margin: 0 0 6px; font-size: 0.85rem; font-weight: 600; color: var(--green-700); }
+.loc-form label { display: block; margin: 0 0 6px; font-size: 0.85rem; font-weight: 600; color: var(--header-text-green); }
 .loc-form label + .addr-box { margin-bottom: 0; }
 .loc-form .optional { font-weight: 500; color: var(--ink-faint); }
 
@@ -148,19 +149,19 @@
     width: 100%;
     box-sizing: border-box;
     padding: 12px 16px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-soft);
     border-radius: 12px;
-    background: var(--canvas);
+    background: var(--canvas-soft);
     font: inherit;
     font-size: 1rem;
-    color: var(--ink);
+    color: var(--dark-grey);
     transition: border-color .15s, box-shadow .15s, background-color .15s;
 }
 .loc-form input:focus {
     outline: none;
-    background: #fff;
-    border-color: var(--green-300);
-    box-shadow: 0 0 0 3px rgba(93, 184, 88, .15);
+    background: color-mix(in srgb, var(--white) 94%, var(--accent-light-green) 6%);
+    border-color: var(--button-border-dark-green);
+    box-shadow: var(--ring-green-focus);
 }
 
 /* 地址输入框 + 建议列表 / Address input + suggestion list */
@@ -175,13 +176,13 @@
     list-style: none;
     max-height: 260px;
     overflow-y: auto;
-    background: #fff;                          /* 必须是实心白色 / must be solid white */
-    border: 1px solid var(--line);
+    background: var(--white);                          /* 必须是实心白色 / must be solid white */
+    border: 1px solid var(--line-soft);
     border-radius: 14px;
-    box-shadow: 0 12px 32px rgba(20, 35, 25, .18);
+    box-shadow: var(--shadow-suggest);
 }
 .suggest li { padding: 10px 12px; border-radius: 10px; font-size: 0.9rem; line-height: 1.35; cursor: pointer; }
-.suggest li:hover, .suggest li.active { background: var(--green-50); }
+.suggest li:hover, .suggest li.active { background: var(--accent-light-green); }
 .suggest li small { display: block; color: var(--ink-faint); font-size: 0.78rem; margin-top: 2px; }
 .suggest .suggest-note { color: var(--ink-faint); cursor: default; }
 .suggest .suggest-note:hover { background: transparent; }
@@ -191,19 +192,19 @@
 .chips-inline { display: contents; }
 .chip {
     padding: 6px 12px;
-    border: 1px solid var(--green-800);
+    border: 1px solid var(--full-button-normal-green);
     border-radius: 999px;
-    background: transparent;
-    color: var(--green-700);
+    background: color-mix(in srgb, var(--white) 75%, transparent);
+    color: var(--header-text-green);
     font: inherit;
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
     transition: background-color .15s;
 }
-.chip:hover { background: var(--green-50); }
-.chip-solid { background: var(--green-800); color: #fff; }
-.chip-solid:hover { background: #6a9c40; }
+.chip:hover { background: var(--accent-light-green); }
+.chip-solid { background: var(--full-button-normal-green); color: var(--white); }
+.chip-solid:hover { background: var(--full-button-hover-dark-green); }
 .chip:disabled { opacity: .55; cursor: wait; }
 
 /* 地图（Google Maps） / Map (Google Maps) */
@@ -214,17 +215,17 @@
     flex: 1;
     min-height: 260px;
     border-radius: 16px;
-    border: 1px solid var(--line);
-    background: var(--canvas);
+    border: 1px solid var(--line-soft);
+    background: var(--canvas-soft);
     overflow: hidden;
 }
 .map-hint { margin: 8px 2px 0; font-size: 0.8rem; color: var(--ink-faint); }
-.map-hint.is-set { color: var(--green-700); font-weight: 600; }
+.map-hint.is-set { color: var(--header-text-green); font-weight: 600; }
 .map-hint a { color: inherit; text-decoration: underline; }
 
 /* ---------- 表单栏位 / Form fields ---------- */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.field label { font-size: 0.85rem; font-weight: 600; color: var(--green-700); }
+.field label { font-size: 0.85rem; font-weight: 600; color: var(--header-text-green); }
 
 /* ---------- 下面的卡片：日期和时间 / Bottom card: date and time ---------- */
 .when-card {
@@ -246,23 +247,23 @@
     gap: 10px;
     box-sizing: border-box;
     padding: 12px 16px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-soft);
     border-radius: 12px;
-    background: var(--canvas);
+    background: var(--canvas-soft);
     font: inherit;
     font-size: 1rem;
-    color: var(--ink);
+    color: var(--dark-grey);
     text-align: left;
     cursor: pointer;
     transition: border-color .15s, box-shadow .15s, background-color .15s;
 }
-.pick-btn:hover { background: #fff; }
+.pick-btn:hover { background: color-mix(in srgb, var(--white) 94%, var(--accent-light-green) 6%); }
 .pick-btn:focus-visible,
 .pick-btn.open {
     outline: none;
-    background: #fff;
-    border-color: var(--green-300);
-    box-shadow: 0 0 0 3px rgba(93, 184, 88, .15);
+    background: color-mix(in srgb, var(--white) 94%, var(--accent-light-green) 6%);
+    border-color: var(--button-border-dark-green);
+    box-shadow: var(--ring-green-focus);
 }
 .pick-ico { font-size: 1.05rem; }
 .pick-text { flex: 1; }
@@ -278,10 +279,10 @@
     z-index: 50;
     box-sizing: border-box;
     padding: 14px;
-    background: #fff;                          /* 必须是实心白色 / must be solid white */
-    border: 1px solid var(--line);
+    background: var(--white);                          /* 必须是实心白色 / must be solid white */
+    border: 1px solid var(--line-soft);
     border-radius: 18px;
-    box-shadow: 0 16px 40px rgba(20, 35, 25, .20);
+    box-shadow: var(--shadow-pop);
     animation: popIn .14s ease-out;
 }
 @keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -289,20 +290,20 @@
 /* 日历 / Calendar */
 .cal-pop { width: 308px; max-width: calc(100vw - 48px); }
 .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.cal-title { font-size: 1rem; font-weight: 700; color: var(--ink); }
+.cal-title { font-size: 1rem; font-weight: 700; color: var(--dark-grey); }
 .cal-nav {
     width: 34px; height: 34px;
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: var(--green-700);
+    color: var(--header-text-green);
     font-size: 1.1rem;
     font-weight: 700;
     cursor: pointer;
     transition: background-color .15s;
 }
-.cal-nav:hover:not(:disabled) { background: var(--green-50); }
-.cal-nav:disabled { color: #cfd5d2; cursor: not-allowed; }
+.cal-nav:hover:not(:disabled) { background: var(--accent-light-green); }
+.cal-nav:disabled { color: var(--disabled-ink); cursor: not-allowed; }
 
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
 .cal-dow { padding: 6px 0; font-size: 0.72rem; font-weight: 700; letter-spacing: .04em; color: var(--ink-faint); }
@@ -313,22 +314,22 @@
     background: transparent;
     font: inherit;
     font-size: 0.92rem;
-    color: var(--ink);
+    color: var(--dark-grey);
     cursor: pointer;
     transition: background-color .12s, color .12s;
 }
-.cal-day:hover:not(:disabled) { background: var(--green-100); }
-.cal-day.is-today { box-shadow: inset 0 0 0 1.5px var(--green-800); font-weight: 700; color: var(--green-700); }
+.cal-day:hover:not(:disabled) { background: var(--button-inside-light-green); }
+.cal-day.is-today { box-shadow: inset 0 0 0 1.5px var(--full-button-normal-green); font-weight: 700; color: var(--header-text-green); }
 .cal-day.is-selected,
-.cal-day.is-selected:hover { background: var(--green-800); color: #fff; font-weight: 700; box-shadow: 0 3px 8px rgba(120, 173, 74, .4); }
-.cal-day:disabled { color: #cfd5d2; cursor: not-allowed; }
+.cal-day.is-selected:hover { background: var(--full-button-normal-green); color: var(--white); font-weight: 700; box-shadow: var(--shadow-green-day); }
+.cal-day:disabled { color: var(--disabled-ink); cursor: not-allowed; }
 
 .pop-foot {
     display: flex;
     justify-content: space-between;
     margin-top: 10px;
     padding-top: 10px;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--line-soft);
 }
 .pop-link {
     padding: 6px 12px;
@@ -338,13 +339,13 @@
     font: inherit;
     font-size: 0.88rem;
     font-weight: 600;
-    color: var(--green-700);
+    color: var(--header-text-green);
     cursor: pointer;
     transition: background-color .15s;
 }
-.pop-link:hover { background: var(--green-50); }
-.pop-link.is-solid { background: var(--green-800); color: #fff; }
-.pop-link.is-solid:hover { background: #6a9c40; }
+.pop-link:hover { background: var(--accent-light-green); }
+.pop-link.is-solid { background: var(--full-button-normal-green); color: var(--white); }
+.pop-link.is-solid:hover { background: var(--full-button-hover-dark-green); }
 
 /* 时间：小时 / 分钟 / 上午下午 三列 / Time: hour / minute / AM-PM columns */
 .time-pop { width: 280px; max-width: calc(100vw - 48px); }
@@ -357,9 +358,9 @@
     overflow-y: auto;
     padding: 2px;
     border-radius: 12px;
-    background: var(--canvas);
+    background: var(--canvas-soft);
     scrollbar-width: thin;
-    scrollbar-color: #d5dbd8 transparent;
+    scrollbar-color: var(--grey) transparent;
 }
 .t-opt {
     display: block;
@@ -371,20 +372,20 @@
     background: transparent;
     font: inherit;
     font-size: 0.95rem;
-    color: var(--ink);
+    color: var(--dark-grey);
     text-align: center;
     cursor: pointer;
     transition: background-color .12s;
 }
-.t-opt:hover { background: var(--green-100); }
+.t-opt:hover { background: var(--button-inside-light-green); }
 .t-opt.is-selected,
-.t-opt.is-selected:hover { background: var(--green-800); color: #fff; font-weight: 700; }
+.t-opt.is-selected:hover { background: var(--full-button-normal-green); color: var(--white); font-weight: 700; }
 
 /* ---------- 提示信息 / Messages ---------- */
 .form-msg { margin: 0; padding: 12px 16px; border-radius: 14px; font-size: 0.92rem; line-height: 1.45; }
-.form-msg.is-error { background: #fdeceb; border: 1px solid #f3b9b6; color: #b5292e; }
-.form-msg.is-ok    { background: var(--green-50); border: 1px solid var(--green-300); color: var(--green-700); }
-.form-msg.is-warn  { background: #fff8e1; border: 1px solid #f3e3a4; color: #7a6512; }
+.form-msg.is-error { background: var(--red); border: 1px solid var(--dark-red); color: var(--dark-red); }
+.form-msg.is-ok    { background: var(--accent-light-green); border: 1px solid var(--button-border-dark-green); color: var(--header-text-green); }
+.form-msg.is-warn  { background: var(--yellow); border: 1px solid var(--dark-yellow); color: var(--dark-grey); }
 
 /* ---------- 按钮 / Buttons ---------- */
 .sched-actions { display: flex; justify-content: flex-end; gap: 12px; padding-bottom: 2px; }
@@ -401,18 +402,18 @@
 }
 .btn:active { transform: scale(0.97); }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
-.btn-primary { background: var(--green-800); color: #fff; box-shadow: 0 3px 10px rgba(120, 173, 74, .35); }
-.btn-primary:hover:not(:disabled) { background: #6a9c40; }
-.btn-danger { background: #e5484d; color: #fff; }
-.btn-danger:hover:not(:disabled) { background: #cf3a3f; }
+.btn-primary { background: var(--full-button-normal-green); color: var(--white); box-shadow: var(--shadow-green-btn); }
+.btn-primary:hover:not(:disabled) { background: var(--full-button-hover-dark-green); }
+.btn-danger { background: var(--dark-red); color: var(--white); }
+.btn-danger:hover:not(:disabled) { background: var(--dark-pink); }
 
 /* ---------- 滚动条 / Scrollbars ---------- */
-.sched-body, .sched-items, .suggest { scrollbar-width: thin; scrollbar-color: #d5dbd8 transparent; }
+.sched-body, .sched-items, .suggest { scrollbar-width: thin; scrollbar-color: var(--grey) transparent; }
 
 /* ---------- 小屏幕 / Small screens ---------- */
 @media (max-width: 900px) {
     .sched-grid { grid-template-columns: 1fr; }
-    .sched-col + .sched-col { border-left: 0; border-top: 1px solid var(--line); }
+    .sched-col + .sched-col { border-left: 0; border-top: 1px solid var(--line-soft); }
     .sched-items { max-height: 320px; }
     .when-card { grid-template-columns: 1fr; gap: 14px; }
 }

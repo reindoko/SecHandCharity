@@ -1,42 +1,18 @@
-:root {
-  /* Color tokens / 颜色变量 */
-  --white: #ffffff;
-  --ink: #1f2920;
-  --line: rgba(31, 41, 32, 0.16);
-  --badge-border-ink: rgba(31, 41, 32, 0.22);
-  --pill-border-ink: rgba(31, 41, 32, 0.25);
-  --location-ink-grey: #485249;
-  --subtext-ink-grey: #5b665c;
-  --empty-ink-grey: #6b756c;
-
-  --green: #45b039;
-  --green-dark: #34872c;
-  --green-darker: #276921;
-  --green-soft: rgba(69, 176, 57, 0.14);
-  --hover-green-bg: #e2ede0;
-  --secondary-hover-green: #c9dcc6;
-  --photo-placeholder-green-bg: #edf3ea;
-
-  --glass-shell-bg: rgba(235, 238, 233, 0.68);
-  --glass-card-bg: rgba(255, 255, 255, 0.85);
-  --glass-btn-bg: rgba(255, 255, 255, 0.82);
-  --glass-input-bg: rgba(255, 255, 255, 0.92);
-  --glass-pill-bg: rgba(255, 255, 255, 0.88);
+.cart-shell {
+  /* Transparent variants derived from palette */
+  --glass-shell-bg: color-mix(in srgb, var(--accent-light-green) 72%, transparent);
+  --glass-card-bg: rgba(255, 255, 255, 0.86);
   --glass-border-white: rgba(255, 255, 255, 0.55);
-  --icon-btn-bg: #f3f5f2;
+
+  --line: color-mix(in srgb, var(--dark-grey) 18%, transparent);
+  --line-strong: color-mix(in srgb, var(--dark-grey) 25%, transparent);
+
+  --green-soft: color-mix(in srgb, var(--full-button-normal-green) 16%, transparent);
+  --trash-border-red: color-mix(in srgb, var(--dark-red) 30%, transparent);
 
   --shadow-soft-black: rgba(0, 0, 0, 0.08);
   --backdrop-black: rgba(0, 0, 0, 0.35);
 
-  --danger: #c94a40;
-  --danger-dark: #a6342b;
-  --danger-soft-bg: #f5dcd9;
-  --danger-hover-bg: #e7beb9;
-  --trash-border-red: rgba(201, 74, 64, 0.25);
-  --trash-hover-border-red: rgba(166, 52, 43, 0.4);
-}
-
-.cart-shell {
   min-height: 100vh;
   padding: 36px 24px;
   display: flex;
@@ -78,8 +54,8 @@
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--glass-btn-bg);
-  color: var(--ink);
+  background: var(--glass-card-bg);
+  color: var(--dark-grey);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 700;
@@ -88,8 +64,8 @@
 }
 
 .back-link-btn:hover {
-  background: var(--hover-green-bg);
-  border-color: var(--green);
+  background: var(--button-inside-light-green);
+  border-color: var(--button-border-dark-green);
 }
 
 .back-link-btn img {
@@ -123,6 +99,7 @@
 .page-heading h1,
 .cart-sidebar-header h2 {
   margin: 0;
+  color: var(--dark-grey);
 }
 
 .cart-count-badge {
@@ -130,9 +107,9 @@
   align-items: center;
   padding: 6px 12px;
   border-radius: 8px;
-  border: 1px solid var(--badge-border-ink);
-  background: var(--glass-btn-bg);
-  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  background: var(--glass-card-bg);
+  color: var(--dark-grey);
   font-size: 0.95rem;
   font-weight: 700;
   line-height: 1.2;
@@ -142,7 +119,7 @@
 
 .eyebrow {
   margin: 0 0 4px;
-  color: var(--green-dark);
+  color: var(--header-text-green);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -159,6 +136,7 @@
 
 .search-row label {
   font-weight: 700;
+  color: var(--dark-grey);
   white-space: nowrap;
 }
 
@@ -168,15 +146,15 @@
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--glass-input-bg);
-  color: var(--ink);
+  background: var(--white);
+  color: var(--dark-grey);
   font: inherit;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 .search-row input:focus {
   outline: none;
-  border-color: var(--green);
+  border-color: var(--button-border-dark-green);
   background: var(--white);
   box-shadow: 0 0 0 3px var(--green-soft);
 }
@@ -215,8 +193,8 @@
   width: 100%;
   height: 145px;
   flex-shrink: 0;
-  background: var(--photo-placeholder-green-bg);
-  color: var(--green-dark);
+  background: var(--accent-light-green);
+  color: var(--header-text-green);
   font-size: 2rem;
   font-weight: 800;
   overflow: hidden;
@@ -243,6 +221,7 @@
   margin: 0;
   font-size: 1.02rem;
   line-height: 1.3;
+  color: var(--dark-grey);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -257,7 +236,7 @@
 .card-body h3 a:hover,
 .cart-item h3 a:hover {
   text-decoration: underline;
-  color: var(--green-darker);
+  color: var(--link-green);
 }
 
 .item-location {
@@ -266,7 +245,7 @@
   gap: 5px;
   min-width: 0;
   margin: 0;
-  color: var(--location-ink-grey);
+  color: var(--grey);
   font-size: 0.88rem;
 }
 
@@ -288,11 +267,11 @@
   max-width: 100%;
   padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid var(--pill-border-ink);
-  background: var(--glass-pill-bg);
+  border: 1px solid var(--line-strong);
+  background: var(--glass-card-bg);
   font-size: 0.76rem;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--dark-grey);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -318,31 +297,31 @@
 }
 
 .primary-button {
-  background: var(--green);
+  background: var(--full-button-normal-green);
   color: var(--white);
 }
 
 .primary-button:hover {
-  background: var(--green-darker);
+  background: var(--full-button-hover-dark-green);
 }
 
 .secondary-button {
-  background: var(--hover-green-bg);
-  color: var(--ink);
+  background: var(--button-inside-light-green);
+  color: var(--dark-grey);
 }
 
 .secondary-button:hover {
-  background: var(--secondary-hover-green);
+  background: var(--accent-light-green);
 }
 
 .danger-button {
-  background: var(--danger-soft-bg);
-  color: var(--danger);
+  background: var(--red);
+  color: var(--dark-red);
 }
 
 .danger-button:hover {
-  background: var(--danger-hover-bg);
-  color: var(--danger-dark);
+  background: var(--pink);
+  color: var(--dark-red);
 }
 
 .card-actions {
@@ -371,16 +350,16 @@
   flex-shrink: 0;
   border: 1px solid var(--trash-border-red);
   border-radius: 8px;
-  background: var(--danger-soft-bg);
-  color: var(--danger);
+  background: var(--red);
+  color: var(--dark-red);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .trash-button:hover {
-  background: var(--danger-hover-bg);
-  color: var(--danger-dark);
-  border-color: var(--trash-hover-border-red);
+  background: var(--pink);
+  color: var(--dark-red);
+  border-color: var(--dark-red);
 }
 
 .cart-pagination {
@@ -410,7 +389,7 @@
 
 .cart-pagination-label {
   font-weight: 700;
-  color: var(--ink);
+  color: var(--dark-grey);
   white-space: nowrap;
   text-align: center;
 }
@@ -420,7 +399,7 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--glass-card-bg);
-  color: var(--ink);
+  color: var(--dark-grey);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -428,8 +407,8 @@
 }
 
 .page-nav-btn:hover {
-  background: var(--hover-green-bg);
-  border-color: var(--green);
+  background: var(--button-inside-light-green);
+  border-color: var(--button-border-dark-green);
 }
 
 .cart-sidebar {
@@ -459,14 +438,14 @@
   width: 32px;
   height: 32px;
   flex-shrink: 0;
-  background: var(--icon-btn-bg);
-  color: var(--danger);
+  background: var(--accent-light-green);
+  color: var(--dark-red);
 }
 
 .icon-button:hover,
 .remove-button:hover {
-  background: var(--danger-soft-bg);
-  color: var(--danger-dark);
+  background: var(--red);
+  color: var(--dark-red);
 }
 
 .cart-items {
@@ -488,6 +467,7 @@
 .cart-item h3 {
   margin: 0 0 4px;
   font-size: 0.95rem;
+  color: var(--dark-grey);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -495,7 +475,7 @@
 
 .cart-item p {
   margin: 2px 0;
-  color: var(--subtext-ink-grey);
+  color: var(--grey);
   font-size: 0.85rem;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -509,8 +489,8 @@
   width: 48px;
   height: 48px;
   border-radius: 8px;
-  background: var(--photo-placeholder-green-bg);
-  color: var(--green-dark);
+  background: var(--accent-light-green);
+  color: var(--header-text-green);
   font-weight: 800;
   overflow: hidden;
 }
@@ -526,7 +506,7 @@
 .empty-state {
   grid-column: 1 / -1;
   padding: 24px 12px;
-  color: var(--empty-ink-grey);
+  color: var(--grey);
   text-align: center;
 }
 
@@ -536,7 +516,7 @@
   gap: 12px;
   padding: 18px 16px;
   border-top: 1px solid var(--line);
-  background: var(--glass-input-bg);
+  background: var(--white);
 }
 
 .cart-footer .danger-button,
@@ -555,7 +535,7 @@
   bottom: 24px;
   padding: 12px 16px;
   border-radius: 8px;
-  background: var(--ink);
+  background: var(--dark-grey);
   color: var(--white);
   z-index: 40;
 }

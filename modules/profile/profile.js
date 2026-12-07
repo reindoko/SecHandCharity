@@ -40,6 +40,12 @@ const reviewCancel = document.getElementById("review-cancel");
 const reviewDeleteButton = document.getElementById("review-delete");
 const reviewFormStatus = document.getElementById("review-form-status");
 
+const ratingDropdown = reviewForm.querySelector("[data-rating-dropdown]");
+const ratingTrigger = ratingDropdown?.querySelector(".rating-trigger");
+const ratingTriggerLabel = ratingDropdown?.querySelector(".rating-trigger-label");
+const ratingMenu = ratingDropdown?.querySelector(".rating-menu");
+const ratingOptions = ratingDropdown ? [...ratingDropdown.querySelectorAll(".rating-option")] : [];
+
 let profileId = null;
 let viewer = null;
 let viewerAuthError = null;
@@ -123,6 +129,63 @@ function setInlineError(element, error, prefix) {
 function clearInlineError(element) {
   element.textContent = "";
   element.hidden = true;
+}
+
+function syncRatingDropdown(closeMenu = false) {
+  if (!ratingDropdown || !ratingTrigger || !ratingMenu) return;
+  const currentValue = reviewRating.value;
+
+  ratingOptions.forEach((option) => {
+    const isSelected = option.dataset.value === currentValue;
+    option.classList.toggle("is-selected", isSelected);
+    option.setAttribute("aria-selected", String(isSelected));
+    if (isSelected && ratingTriggerLabel) {
+      const labelEl = option.querySelector("span:first-child");
+      ratingTriggerLabel.textContent = labelEl ? labelEl.textContent : `${currentValue} stars`;
+    }
+  });
+
+  if (closeMenu) {
+    ratingMenu.hidden = true;
+    ratingTrigger.setAttribute("aria-expanded", "false");
+  }
+}
+
+function initRatingDropdown() {
+  if (!ratingDropdown || !ratingTrigger || !ratingMenu) return;
+
+  ratingTrigger.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const shouldOpen = ratingMenu.hidden;
+    ratingMenu.hidden = !shouldOpen;
+    ratingTrigger.setAttribute("aria-expanded", String(shouldOpen));
+  });
+
+  ratingOptions.forEach((option) => {
+    option.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const nextValue = option.dataset.value;
+      if (!nextValue) return;
+      reviewRating.value = nextValue;
+      syncRatingDropdown(true);
+      reviewRating.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!ratingDropdown.contains(event.target)) {
+      syncRatingDropdown(true);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !ratingMenu.hidden) {
+      syncRatingDropdown(true);
+      ratingTrigger.focus();
+    }
+  });
+
+  syncRatingDropdown(true);
 }
 
 function renderProfile(profile) {
@@ -320,6 +383,7 @@ function restoreReviewEditor() {
   originalReviewRating = existing ? String(existing.star_rating) : "5";
   originalReviewComment = existing?.comment || "";
   reviewRating.value = originalReviewRating;
+  syncRatingDropdown(true);
   reviewComment.value = originalReviewComment;
   updateReviewActionVisibility();
   reviewDeleteButton.hidden = false;
@@ -565,6 +629,7 @@ async function saveReview(event) {
     originalReviewRating = String(starRating);
     originalReviewComment = comment;
     reviewRating.value = originalReviewRating;
+    syncRatingDropdown(true);
     reviewComment.value = originalReviewComment;
     updateReviewActionVisibility();
     await loadReviews();
@@ -613,6 +678,8 @@ async function deleteReview() {
 }
 
 async function init() {
+  initRatingDropdown();
+
   profileAvatar.addEventListener("error", () => {
     profileAvatar.src = DEFAULT_AVATAR;
   }, { once: true });
@@ -685,7 +752,10 @@ reviewCancel.addEventListener("click", restoreReviewEditor);
 reviewDeleteButton.addEventListener("click", () => {
   deleteReview();
 });
-reviewRating.addEventListener("change", updateReviewActionVisibility);
+reviewRating.addEventListener("change", () => {
+  syncRatingDropdown(false);
+  updateReviewActionVisibility();
+});
 reviewComment.addEventListener("input", updateReviewActionVisibility);
 activityRetry.addEventListener("click", () => loadActivityPage(activityRequestPage));
 activityPrevious.addEventListener("click", () => {

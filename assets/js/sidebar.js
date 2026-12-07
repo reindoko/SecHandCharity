@@ -1,11 +1,9 @@
 import { supabaseClient } from './supabase-client.js';
 
 const IMAGE_PATH = "/assets/images";
-const DEFAULT_AVATAR = `${IMAGE_PATH}/icon-account.png`;
 
 // Centralized icon paths so swapping icons later only requires editing here
 const SIDEBAR_ICONS = {
-  user: DEFAULT_AVATAR,
   catalogue: `${IMAGE_PATH}/icon-catalogue.png`,
   item: `${IMAGE_PATH}/icon-item.png`,
   messages: `${IMAGE_PATH}/icon-message.png`,
@@ -17,9 +15,8 @@ const SIDEBAR_ICONS = {
 const SIDEBAR_TABS = [
   {
     key: "user",
-    label: "User",
+    label: "",
     href: "/modules/account/settings.html",
-    icon: SIDEBAR_ICONS.user,
   },
   {
     key: "catalogue",
@@ -60,11 +57,27 @@ const SIDEBAR_TABS = [
 ];
 
 let currentUserId = null;
-let currentUserName = "User";
-let currentAvatarUrl = DEFAULT_AVATAR;
+let currentUserName = "";
+let currentAvatarUrl = "";
+let profileLoaded = false;
 let currentUnreadCount = 0;
 let realtimeChannel = null;
 let isFetchingSidebar = false;
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[char]);
+}
+
+function getAvatarInitial(name) {
+  const trimmed = String(name ?? "").trim();
+  return trimmed ? trimmed.charAt(0).toUpperCase() : "U";
+}
 
 function getActiveTabIndex() {
   const path = window.location.pathname.toLowerCase();
@@ -72,11 +85,22 @@ function getActiveTabIndex() {
   return index !== -1 ? index : 1; // Defaults to the catalogue
 }
 
+function renderLetterAvatarHtml(name) {
+  const initial = escapeHtml(getAvatarInitial(name));
+  return `<span class="sidebar-avatar sidebar-avatar-fallback" aria-hidden="true">${initial}</span>`;
+}
+
 function createIconHtml(tab) {
   if (tab.key === "user") {
-    return `<img src="${tab.icon}" alt="" class="sidebar-avatar" />`;
+    if (!profileLoaded) {
+      return `<span class="sidebar-avatar sidebar-avatar-placeholder" aria-hidden="true"></span>`;
+    }
+    if (currentAvatarUrl) {
+      return `<img src="${escapeHtml(currentAvatarUrl)}" alt="" class="sidebar-avatar" />`;
+    }
+    return renderLetterAvatarHtml(currentUserName);
   }
-  return `<img src="${tab.icon}" alt="" class="sidebar-icon" aria-hidden="true" />`;
+  return `<img src="${escapeHtml(tab.icon)}" alt="" class="sidebar-icon" aria-hidden="true" />`;
 }
 
 function createBadgeHtml(tab) {
@@ -89,17 +113,16 @@ function renderSidebar() {
   const sidebarElement = document.getElementById("sidebar");
   if (!sidebarElement) return;
 
-  SIDEBAR_TABS[0].label = currentUserName;
-  SIDEBAR_TABS[0].icon = currentAvatarUrl || DEFAULT_AVATAR;
+  SIDEBAR_TABS[0].label = profileLoaded ? (currentUserName || "User") : "";
 
   const activeIndex = getActiveTabIndex();
 
   const linksHtml = SIDEBAR_TABS.map((tab, i) => {
     const activeClass = i === activeIndex ? "is-active" : "";
     return `
-      <a href="${tab.href}" data-tab-key="${tab.key}" class="sidebar-link ${activeClass}">
+      <a href="${escapeHtml(tab.href)}" data-tab-key="${escapeHtml(tab.key)}" class="sidebar-link ${activeClass}">
         ${createIconHtml(tab)}
-        <span class="sidebar-link-label">${tab.label}</span>
+        <span class="sidebar-link-label">${escapeHtml(tab.label)}</span>
         ${createBadgeHtml(tab)}
       </a>
     `;
@@ -110,6 +133,24 @@ function renderSidebar() {
       <div class="sidebar-links">${linksHtml}</div>
     </nav>
   `;
+
+  // If the user has a custom avatar image that fails to load, swap cleanly to the letter circle
+  const avatarImg = sidebarElement.querySelector("img.sidebar-avatar");
+  if (avatarImg) {
+    avatarImg.addEventListener(
+      "error",
+      () => {
+        currentAvatarUrl = "";
+        avatarImg.replaceWith(
+          Object.assign(document.createElement("span"), {
+            className: "sidebar-avatar sidebar-avatar-fallback",
+            textContent: getAvatarInitial(currentUserName),
+          })
+        );
+      },
+      { once: true }
+    );
+  }
 }
 
 async function fetchUnreadCount(userId) {
@@ -182,6 +223,9 @@ async function fetchSidebarData(sessionUser = null) {
 
     if (!user) {
       currentUserId = null;
+      currentUserName = "User";
+      currentAvatarUrl = "";
+      profileLoaded = true;
       currentUnreadCount = 0;
       renderSidebar();
       return;
@@ -205,7 +249,8 @@ async function fetchSidebarData(sessionUser = null) {
     ]);
 
     currentUserName = profile?.username || user.user_metadata?.username || "User";
-    currentAvatarUrl = profile?.avatar_url || DEFAULT_AVATAR;
+    currentAvatarUrl = typeof profile?.avatar_url === "string" ? profile.avatar_url.trim() : "";
+    profileLoaded = true;
     currentUnreadCount = unreadCount;
 
     renderSidebar();
@@ -231,6 +276,9 @@ supabaseClient.auth.onAuthStateChange((_event, session) => {
     fetchSidebarData(session.user);
   } else {
     currentUserId = null;
+    currentUserName = "User";
+    currentAvatarUrl = "";
+    profileLoaded = true;
     currentUnreadCount = 0;
     renderSidebar();
   }

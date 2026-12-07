@@ -5,14 +5,13 @@
 }
 
 .items-panel {
-  /* Color tokens / 颜色变量 */
-  --white: #ffffff;
-  --near-black-ink: #181c18;
-  --index-ink-dark: #262b26;
-  --label-ink-dark: #222622;
-  --pagination-ink-dark: #3a403a;
-  --empty-ink-muted: #4b524b;
-  --muted-grey: #555b55;
+  /* Palette-derived & local tokens / 颜色变量 */
+  --near-black-ink: var(--dark-grey);
+  --index-ink-dark: var(--dark-grey);
+  --label-ink-dark: var(--dark-grey);
+  --pagination-ink-dark: color-mix(in srgb, var(--dark-grey) 86%, transparent);
+  --empty-ink-muted: color-mix(in srgb, var(--dark-grey) 78%, var(--grey));
+  --muted-grey: var(--grey);
 
   --glass-white-high: rgba(255, 255, 255, 0.88);
   --glass-white-secondary: rgba(255, 255, 255, 0.85);
@@ -20,36 +19,35 @@
   --glass-white-border-card: rgba(255, 255, 255, 0.75);
   --glass-white-border-box: rgba(255, 255, 255, 0.7);
   --glass-white-box: rgba(255, 255, 255, 0.5);
-  --thumb-bg-grey: rgba(235, 238, 235, 0.85);
+  --thumb-bg-grey: color-mix(in srgb, var(--grey) 18%, var(--white));
 
-  --shadow-black-card: rgba(0, 0, 0, 0.04);
-  --shadow-black-box: rgba(0, 0, 0, 0.06);
-  --border-black-thumb: rgba(0, 0, 0, 0.1);
-  --border-black-subtle: rgba(0, 0, 0, 0.14);
-  --border-black-pill: rgba(0, 0, 0, 0.18);
+  --shadow-black-card: color-mix(in srgb, var(--black) 4%, transparent);
+  --shadow-black-box: color-mix(in srgb, var(--black) 6%, transparent);
+  --border-black-thumb: color-mix(in srgb, var(--black) 10%, transparent);
+  --border-black-subtle: color-mix(in srgb, var(--black) 14%, transparent);
+  --border-black-pill: color-mix(in srgb, var(--black) 18%, transparent);
 
-  --brand-green: #439a46;
-  --hover-green: #357f38;
-  --title-green: #2b562b;
-  --shadow-btn-green: rgba(67, 154, 70, 0.22);
-  --hover-option-green-bg: rgba(148, 179, 117, 0.25);
-  --page-btn-hover-border: rgba(43, 86, 43, 0.35);
+  --brand-green: var(--full-button-normal-green);
+  --hover-green: var(--full-button-hover-dark-green);
+  --title-green: var(--header-text-green);
+  --shadow-btn-green: color-mix(in srgb, var(--full-button-normal-green) 22%, transparent);
+  --hover-option-green-bg: color-mix(in srgb, var(--accent-dark-green) 25%, transparent);
 
-  --status-available-bg: #a8d86b;
-  --status-available-ink: #1a2910;
-  --status-drafted-bg: #d6d9d5;
-  --status-drafted-ink: #363a36;
-  --status-reserved-bg: #f0b958;
-  --status-reserved-ink: #2e1e05;
-  --status-completed-bg: #8e928e;
+  --status-available-bg: var(--accent-green);
+  --status-available-ink: var(--dark-grey);
+  --status-drafted-bg: color-mix(in srgb, var(--grey) 32%, var(--white));
+  --status-drafted-ink: var(--dark-grey);
+  --status-reserved-bg: var(--yellow);
+  --status-reserved-ink: var(--dark-grey);
+  --status-completed-bg: var(--grey);
 
-  --btn-edit-grey: #9c9f9c;
-  --btn-edit-hover-grey: #7f837f;
-  --btn-complete-green: #55a84b;
-  --btn-complete-hover-green: #428c39;
-  --btn-delete-red: #e04f44;
-  --btn-delete-hover-red: #c43b30;
-  --btn-delete-confirm-red: #991f16;
+  --btn-edit-grey: var(--grey);
+  --btn-edit-hover-grey: color-mix(in srgb, var(--grey) 78%, var(--dark-grey));
+  --btn-complete-green: var(--full-button-normal-green);
+  --btn-complete-hover-green: var(--full-button-hover-dark-green);
+  --btn-delete-red: var(--dark-red);
+  --btn-delete-hover-red: color-mix(in srgb, var(--dark-red) 82%, var(--black));
+  --btn-delete-confirm-red: color-mix(in srgb, var(--dark-red) 62%, var(--black));
 
   display: flex;
   flex-direction: column;
@@ -389,25 +387,34 @@
 }
 
 .page-nav-btn {
-  height: 34px;
-  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid var(--border-black-subtle);
-  background: var(--glass-white-secondary);
-  color: var(--label-ink-dark);
-  font-size: 0.84rem;
-  font-weight: 600;
+  border: 1px solid var(--button-border-dark-green);
+  background: var(--white);
+  color: var(--title-green);
+  font-size: 0.85rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
-.page-nav-btn:hover {
-  background: var(--hover-option-green-bg);
-  border-color: var(--page-btn-hover-border);
+.page-nav-btn:hover:not(:disabled) {
+  border-color: var(--brand-green);
+  background: var(--button-inside-light-green);
+  transform: translateY(-1px);
+}
+
+.page-nav-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .items-pagination-label {
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   font-weight: 600;
   color: var(--pagination-ink-dark);
   white-space: nowrap;

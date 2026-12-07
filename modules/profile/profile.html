@@ -4,29 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="View a community member's public profile, reviews, and recent donations.">
-  <title>Public Profile | Second Hand Charity</title>
+  <title>Public Profile</title>
   <link rel="stylesheet" href="/assets/css/style.css">
   <link rel="stylesheet" href="/assets/css/sidebar.css">
   <link rel="stylesheet" href="./profile.css">
-  <style>
-    .profile-back-button {
-      gap: 8px;
-      margin-top: 16px;
-      margin-bottom: 16px;
-    }
-
-    .profile-back-button img {
-      width: 16px;
-      height: 16px;
-    }
-  </style>
 </head>
 <body>
   <div class="profile-page">
-    <button id="profile-back" class="secondary-button profile-back-button" type="button">
-      <img src="/assets/images/icon-back-arrow.png" alt="">
-      Back
-    </button>
+    <div class="profile-top-bar">
+      <button id="profile-back" class="return-link-btn" type="button">
+        <img
+          src="/assets/images/icon-back-arrow.png"
+          alt=""
+          class="return-arrow-icon"
+          aria-hidden="true"
+        >
+        <span>Return to previous page</span>
+      </button>
+    </div>
 
     <div id="page-status" class="profile-state" role="status" aria-live="polite">
       Loading profile...
@@ -103,13 +98,48 @@
           <form id="review-form" class="review-form" hidden>
             <h3 id="review-form-heading">Write a review</h3>
             <label for="review-rating">Your rating</label>
-            <select id="review-rating" name="star_rating" required>
-              <option value="5">5 stars</option>
-              <option value="4">4 stars</option>
-              <option value="3">3 stars</option>
-              <option value="2">2 stars</option>
-              <option value="1">1 star</option>
-            </select>
+            <div class="rating-dropdown" data-rating-dropdown>
+              <select id="review-rating" name="star_rating" class="rating-native-select" required>
+                <option value="5">5 stars</option>
+                <option value="4">4 stars</option>
+                <option value="3">3 stars</option>
+                <option value="2">2 stars</option>
+                <option value="1">1 star</option>
+              </select>
+
+              <button
+                type="button"
+                class="rating-trigger"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+              >
+                <span class="rating-trigger-label">5 stars</span>
+                <img class="rating-chevron" src="/assets/images/icon-dropdown-arrow.png" alt="" aria-hidden="true">
+              </button>
+
+              <ul class="rating-menu" role="listbox" hidden>
+                <li class="rating-option is-selected" role="option" data-value="5" aria-selected="true">
+                  <span>5 stars</span>
+                  <span class="rating-check" aria-hidden="true">✓</span>
+                </li>
+                <li class="rating-option" role="option" data-value="4" aria-selected="false">
+                  <span>4 stars</span>
+                  <span class="rating-check" aria-hidden="true">✓</span>
+                </li>
+                <li class="rating-option" role="option" data-value="3" aria-selected="false">
+                  <span>3 stars</span>
+                  <span class="rating-check" aria-hidden="true">✓</span>
+                </li>
+                <li class="rating-option" role="option" data-value="2" aria-selected="false">
+                  <span>2 stars</span>
+                  <span class="rating-check" aria-hidden="true">✓</span>
+                </li>
+                <li class="rating-option" role="option" data-value="1" aria-selected="false">
+                  <span>1 star</span>
+                  <span class="rating-check" aria-hidden="true">✓</span>
+                </li>
+              </ul>
+            </div>
             <label for="review-comment">Your review</label>
             <textarea id="review-comment" name="comment" rows="4" required></textarea>
             <div class="review-form-actions">

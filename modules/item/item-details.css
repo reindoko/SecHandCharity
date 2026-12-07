@@ -1,72 +1,72 @@
 .details-page {
-  /* Color tokens / 颜色变量 */
-  --white: #ffffff;
-  --near-black-ink: #181c18;
-  --dark-avatar-bg: #1c201c;
-  --body-text-dark: #242924;
-  --meta-text-dark: #2b302b;
-  --rating-text-dark: #383e38;
-  --placeholder-text-dark: #3f453f;
-  --muted-grey: #4f554f;
-  --sub-muted-grey: #555b55;
-  --scrollbar-grey: #6e736e;
+  /* Palette-derived & local tokens / 颜色变量 */
+  --near-black-ink: var(--dark-grey);
+  --dark-avatar-bg: var(--dark-grey);
+  --body-text-dark: var(--dark-grey);
+  --meta-text-dark: var(--dark-grey);
+  --rating-text-dark: var(--dark-grey);
+  --placeholder-text-dark: color-mix(in srgb, var(--dark-grey) 82%, transparent);
+  --muted-grey: var(--grey);
+  --sub-muted-grey: var(--grey);
+  --scrollbar-grey: var(--grey);
 
   --glass-white-high: rgba(255, 255, 255, 0.84);
   --glass-white-mid: rgba(255, 255, 255, 0.72);
   --glass-white-soft: rgba(255, 255, 255, 0.65);
   --glass-white-faint: rgba(255, 255, 255, 0.32);
-  --glass-card-bg: rgba(242, 243, 242, 0.84);
-  --hover-light-grey: rgba(235, 237, 235, 0.9);
-  --active-light-grey: #c8ccc8;
+  --glass-card-bg: color-mix(in srgb, var(--accent-light-green) 8%, rgba(255, 255, 255, 0.76));
+  --hover-light-grey: color-mix(in srgb, var(--grey) 22%, var(--white));
+  --active-light-grey: color-mix(in srgb, var(--grey) 45%, var(--white));
 
-  --border-dark-strong: rgba(30, 34, 30, 0.78);
-  --border-dark-card: rgba(30, 34, 30, 0.75);
-  --border-dark-pill: rgba(30, 34, 30, 0.45);
-  --border-dark-btn: rgba(30, 34, 30, 0.35);
-  --divider-dark: rgba(30, 34, 30, 0.22);
-  --border-return-btn: rgba(31, 41, 32, 0.18);
-  --scrollbar-track-dark: rgba(30, 34, 30, 0.14);
-  --scrollbar-thumb-track-dark: rgba(30, 34, 30, 0.1);
+  --border-dark-strong: color-mix(in srgb, var(--dark-grey) 78%, transparent);
+  --border-dark-card: color-mix(in srgb, var(--dark-grey) 75%, transparent);
+  --border-dark-pill: color-mix(in srgb, var(--dark-grey) 45%, transparent);
+  --border-dark-btn: color-mix(in srgb, var(--dark-grey) 35%, transparent);
+  --divider-dark: color-mix(in srgb, var(--dark-grey) 22%, transparent);
+  --border-return-btn: color-mix(in srgb, var(--dark-grey) 18%, transparent);
+  --scrollbar-track-dark: color-mix(in srgb, var(--dark-grey) 14%, transparent);
+  --scrollbar-thumb-track-dark: color-mix(in srgb, var(--dark-grey) 10%, transparent);
 
   --shadow-soft-black: rgba(0, 0, 0, 0.09);
   --shadow-lightbox-black: rgba(0, 0, 0, 0.45);
-  --lightbox-backdrop: rgba(15, 18, 15, 0.82);
-  --lightbox-close-bg: rgba(24, 28, 24, 0.8);
+  --lightbox-backdrop: color-mix(in srgb, var(--black) 82%, transparent);
+  --lightbox-close-bg: color-mix(in srgb, var(--dark-grey) 80%, transparent);
   --lightbox-close-border: rgba(255, 255, 255, 0.75);
 
-  --brand-green: #45b039;
-  --hover-green-bg: #e2ede0;
-  --hover-green-text: #276921;
-  --title-green: #2b562b;
-  --hover-donor-green-bg: rgba(43, 86, 43, 0.1);
-  --reviews-link-green: #2f7a38;
-  --reviews-link-hover-green: #225c29;
+  --brand-green: var(--full-button-normal-green);
+  --hover-green-bg: var(--button-inside-light-green);
+  --hover-green-text: var(--header-text-green);
+  --title-green: var(--header-text-green);
+  --hover-donor-green-bg: color-mix(in srgb, var(--header-text-green) 10%, transparent);
+  --reviews-link-green: var(--link-green);
+  --reviews-link-hover-green: var(--header-text-green);
 
-  --status-available-green: #a5d35c;
-  --status-drafted-grey: #c7cac7;
-  --status-reserved-yellow: #e7c258;
-  --status-completed-blue: #9db7d9;
+  --status-available-green: var(--accent-green);
+  --status-drafted-grey: color-mix(in srgb, var(--grey) 55%, var(--white));
+  --status-reserved-yellow: var(--yellow);
+  --status-completed-blue: var(--blue);
 
-  --btn-message-green: #8ec549;
-  --btn-message-hover-green: #76ac34;
-  --btn-message-active-green: #5f9024;
+  --btn-message-green: var(--accent-green);
+  --btn-message-hover-green: var(--full-button-normal-green);
+  --btn-message-active-green: var(--full-button-hover-dark-green);
 
-  --btn-cart-grey: #9d9f9d;
-  --btn-cart-hover-grey: #848684;
-  --btn-cart-active-grey: #6c6e6c;
+  --btn-cart-grey: var(--glass-white-soft);
+  --btn-cart-hover-grey: var(--hover-light-grey);
+  --btn-cart-active-grey: var(--active-light-grey);
 
-  --btn-in-cart-green: #74a832;
-  --btn-in-cart-hover-green: #5d8e23;
-  --btn-in-cart-active-green: #487119;
+  --btn-in-cart-green: var(--yellow);
+  --btn-in-cart-border: var(--dark-yellow);
+  --btn-in-cart-hover-green: color-mix(in srgb, var(--yellow) 78%, var(--dark-yellow));
+  --btn-in-cart-active-green: color-mix(in srgb, var(--yellow) 58%, var(--dark-yellow));
 
-  --star-gold: #e6a822;
+  --star-gold: var(--dark-yellow);
 
-  --error-red: #b8291e;
-  --fav-pink: #f5d5dc;
-  --fav-pink-border: #c74b68;
-  --fav-pink-text: #7c1d34;
-  --fav-pink-hover: #eabcc7;
-  --fav-pink-active: #d99aa9;
+  --error-red: var(--dark-red);
+  --fav-pink: color-mix(in srgb, var(--pink) 72%, var(--white));
+  --fav-pink-border: var(--dark-pink);
+  --fav-pink-text: var(--near-black-ink);
+  --fav-pink-hover: color-mix(in srgb, var(--pink) 86%, var(--white));
+  --fav-pink-active: var(--pink);
 
   min-height: 100vh;
   width: 100%;
@@ -502,6 +502,7 @@
 .donor-action-btn--cart {
   background: var(--btn-cart-grey);
   color: var(--near-black-ink);
+  border: 1.2px solid var(--border-dark-btn);
 }
 
 .donor-action-btn--cart:hover:not(:disabled) {
@@ -516,6 +517,7 @@
 .donor-action-btn--cart.is-in-cart {
   background: var(--btn-in-cart-green);
   color: var(--near-black-ink);
+  border: 1.2px solid var(--btn-in-cart-border);
 }
 
 .donor-action-btn--cart.is-in-cart:hover:not(:disabled) {
@@ -555,6 +557,17 @@
 .donor-action-btn--favourite.is-favourited:active:not(:disabled) {
   background: var(--fav-pink-active);
   transform: scale(0.98);
+}
+
+#favourite-btn-heart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+#favourite-btn-heart svg {
+  display: block;
 }
 
 /* Reviews section */

@@ -4,31 +4,33 @@
    侧边栏样式不在这里 / Sidebar styles are NOT in this file (see sidebar.css)
    ========================================================= */
 
-/* ---------- 颜色与阴影变量 / Colour & shadow variables ---------- */
-:root {
-    --green-50:  #f1f9ee;   /* 最浅绿 / lightest green */
-    --green-100: #e2f3dc;   /* 浅绿（悬停） / light green (hover) */
-    --green-300: #9ad78f;   /* 中绿（焦点边框） / mid green (focus border) */
-    --green-500: #5db858;   /* 主绿色 / main green */
-    --green-700: #2f7d33;   /* 最深绿（标题） / darkest green (titles) */
-    --green-800: #78ad4a;   /* 按钮、重点色 / buttons, accent */
-    --ink:       #1c2321;   /* 主要文字 / main text */
-    --ink-soft:  #5d6763;   /* 次要文字 / secondary text */
-    --ink-faint: #98a19d;   /* 提示文字 / hints */
-    --line:      #e8ebe9;   /* 分隔线、边框 / dividers, borders */
-    --surface:   rgba(255, 255, 255, 0.5);   /* 卡片白底（半透明） / card background (semi-transparent) */
-    --canvas:    #f5f7f6;   /* 浅灰底 / light grey */
-    --shadow-sm: 0 1px 2px rgba(20, 35, 25, .05);
-    --shadow-md: 0 6px 20px rgba(20, 35, 25, .07);
+/* ---------- 局部半透明与状态变量 / Local translucent & status variables ---------- */
+.main-content,
+.modal {
+    --glass-surface: color-mix(in srgb, var(--white) 50%, transparent);
+    --glass-fade-white: color-mix(in srgb, var(--white) 70%, transparent);
+    --canvas-soft: color-mix(in srgb, var(--accent-light-green) 45%, transparent);
+    --line-soft: color-mix(in srgb, var(--dark-grey) 12%, transparent);
+    --ink-soft: color-mix(in srgb, var(--dark-grey) 72%, transparent);
+    --ink-faint: color-mix(in srgb, var(--grey) 80%, transparent);
+
+    --shadow-sm: 0 1px 2px color-mix(in srgb, var(--dark-grey) 6%, transparent);
+    --shadow-md: 0 6px 20px color-mix(in srgb, var(--dark-grey) 8%, transparent);
+    --shadow-green-btn: 0 3px 10px color-mix(in srgb, var(--full-button-normal-green) 35%, transparent);
+    --shadow-green-tab: 0 2px 8px color-mix(in srgb, var(--full-button-normal-green) 35%, transparent);
+    --ring-green-selected: 0 0 0 2px color-mix(in srgb, var(--full-button-normal-green) 25%, transparent);
+    --ring-green-focus: 0 0 0 3px color-mix(in srgb, var(--accent-dark-green) 15%, transparent);
+    --modal-backdrop: color-mix(in srgb, var(--dark-grey) 45%, transparent);
+    --modal-shadow: 0 20px 60px color-mix(in srgb, var(--dark-grey) 25%, transparent);
 }
 
 /* ---------- 状态颜色 / Status colours ----------
    --c 主色，--c-soft 浅底色，--c-dark 深文字色
    --c main colour, --c-soft light background, --c-dark dark text */
-.st-accepted  { --c: #78ad4a; --c-soft: #eef6e6; --c-dark: #4d7a2a; }
-.st-pending   { --c: #f0a030; --c-soft: #fff3df; --c-dark: #a8670c; }
-.st-completed { --c: #8d9692; --c-soft: #eff1f0; --c-dark: #5d6763; }
-.st-cancelled { --c: #e5484d; --c-soft: #fdeceb; --c-dark: #b5292e; }
+.st-accepted  { --c: var(--full-button-normal-green); --c-soft: var(--accent-light-green); --c-dark: var(--link-green); }
+.st-pending   { --c: var(--dark-yellow); --c-soft: var(--yellow); --c-dark: var(--dark-yellow); }
+.st-completed { --c: var(--grey); --c-soft: var(--canvas-soft); --c-dark: var(--ink-soft); }
+.st-cancelled { --c: var(--dark-red); --c-soft: var(--red); --c-dark: var(--dark-red); }
 
 [hidden] { display: none !important; }   /* hidden 属性必须真正隐藏 / make [hidden] really hide */
 
@@ -43,7 +45,7 @@
     box-sizing: border-box;
     padding: 17px 28px 18px;      /* 上 / 左右 / 下 — top / sides / bottom */
     gap: 16px;                    /* 标题卡片和下面内容之间的距离 / space between the title card and the content */
-    color: var(--ink);
+    color: var(--dark-grey);
 }
 
 /* 顶部标题栏：圆角卡片 / Top title bar: a rounded card */
@@ -53,12 +55,12 @@
     justify-content: space-between;
     gap: 16px;
     padding: 14px 24px;
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background: var(--glass-surface);
+    border: 1px solid var(--line-soft);
     border-radius: 20px;
     box-shadow: var(--shadow-md);
 }
-.appt-header h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+.appt-header h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; color: var(--dark-grey); }
 
 /* 两栏：左边列表，右边详情 / Two columns: list (left), details (right) */
 .appt-layout {
@@ -73,8 +75,8 @@
 /* ---------- 共用卡片 / Shared card ---------- */
 .appt-main,
 .appt-details {
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background: var(--glass-surface);
+    border: 1px solid var(--line-soft);
     border-radius: 20px;
     box-shadow: var(--shadow-md);
     min-height: 0;
@@ -97,14 +99,14 @@
 }
 .btn:active { transform: scale(0.97); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
-.btn-primary { background: var(--green-800); color: #fff; box-shadow: 0 3px 10px rgba(120, 173, 74, .35); }
-.btn-primary:hover:not(:disabled) { background: #6a9c40; }
-.btn-gray   { background: #e6e9e8; color: var(--ink); }
-.btn-gray:hover:not(:disabled) { background: #d9dedc; }
-.btn-danger { background: #e5484d; color: #fff; }
-.btn-danger:hover:not(:disabled) { background: #cf3a3f; }
-.btn-ghost  { background: transparent; color: var(--green-700); border: 1.5px solid var(--green-800); }
-.btn-ghost:hover:not(:disabled) { background: var(--green-50); }
+.btn-primary { background: var(--full-button-normal-green); color: var(--white); box-shadow: var(--shadow-green-btn); }
+.btn-primary:hover:not(:disabled) { background: var(--full-button-hover-dark-green); }
+.btn-gray   { background: color-mix(in srgb, var(--dark-grey) 14%, transparent); color: var(--dark-grey); }
+.btn-gray:hover:not(:disabled) { background: color-mix(in srgb, var(--dark-grey) 22%, transparent); }
+.btn-danger { background: var(--dark-red); color: var(--white); }
+.btn-danger:hover:not(:disabled) { background: var(--dark-pink); }
+.btn-ghost  { background: transparent; color: var(--header-text-green); border: 1.5px solid var(--full-button-normal-green); }
+.btn-ghost:hover:not(:disabled) { background: var(--button-inside-light-green); }
 .btn-block  { width: 100%; margin-top: 10px; }
 
 /* ---------- 左边：标签页 + 列表 / Left: tabs + list ---------- */
@@ -121,7 +123,8 @@
     gap: 4px;
     padding: 4px;
     margin-bottom: 20px;
-    background: var(--canvas);
+    background: color-mix(in srgb, var(--white) 86%, transparent);
+    border: 1px solid var(--line-soft);
     border-radius: 999px;
 }
 .tab {
@@ -139,14 +142,14 @@
     cursor: pointer;
     transition: background-color .15s, color .15s;
 }
-.tab:hover { color: var(--ink); }
-.tab.active { background: var(--green-800); color: #fff; box-shadow: 0 2px 8px rgba(120, 173, 74, .35); }
+.tab:hover { color: var(--dark-grey); }
+.tab.active { background: var(--full-button-normal-green); color: var(--white); box-shadow: var(--shadow-green-tab); }
 .tab-badge {                                   /* 红点：等我处理的请求数量 / red badge: requests waiting for me */
     min-width: 20px;
     padding: 0 6px;
     border-radius: 999px;
-    background: #e5484d;
-    color: #fff;
+    background: var(--dark-red);
+    color: var(--white);
     font-size: 0.72rem;
     line-height: 20px;
     text-align: center;
@@ -164,7 +167,8 @@
     padding: 10px 18px;
     margin-bottom: 8px;
     border-radius: 12px;
-    background: var(--canvas);
+    background: color-mix(in srgb, var(--white) 86%, transparent);
+    border: 1px solid var(--line-soft);
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: .04em;
@@ -187,21 +191,21 @@
 /* 每一行预约（点击整行就会在右边显示详情） / One appointment row (click anywhere on it to see details) */
 .appt-row {
     padding: 14px 18px;
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background: var(--glass-surface);
+    border: 1px solid var(--line-soft);
     border-radius: 16px;
     cursor: pointer;
     transition: border-color .15s, box-shadow .15s, background-color .15s;
 }
-.appt-row:hover { box-shadow: var(--shadow-md); border-color: var(--green-300); }
-.appt-row.selected { background: var(--green-50); border-color: var(--green-800); box-shadow: 0 0 0 2px rgba(120, 173, 74, .25); }
+.appt-row:hover { box-shadow: var(--shadow-md); border-color: var(--button-border-dark-green); }
+.appt-row.selected { background: var(--button-inside-light-green); border-color: var(--full-button-normal-green); box-shadow: var(--ring-green-selected); }
 
 /* 等我处理的请求：左边加橙色条 / Rows waiting for me get an orange bar on the left
    （pending 等我同意；accepted 等我完成） / (pending = accept/decline; accepted = complete/cancel) */
-.appt-row.needs-action { border-left: 5px solid #f0a030; }
+.appt-row.needs-action { border-left: 5px solid var(--dark-yellow); }
 
 .appt-row .no { font-weight: 700; font-size: 1.05rem; }
-.appt-row .who { font-weight: 600; font-size: 1rem; color: var(--green-700); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.appt-row .who { font-weight: 600; font-size: 1rem; color: var(--header-text-green); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .appt-row .who em { font-style: normal; font-size: 0.75rem; color: var(--ink-faint); font-weight: 500; }
 .appt-row .when strong { display: block; font-size: 0.95rem; }
 .appt-row .when span { font-size: 0.85rem; color: var(--ink-soft); }
@@ -209,7 +213,7 @@
     justify-self: start;
     max-width: 100%;
     padding: 5px 14px;
-    border: 1.5px solid var(--ink);
+    border: 1.5px solid var(--dark-grey);
     border-radius: 999px;
     font-size: 0.82rem;
     overflow: hidden;
@@ -246,14 +250,14 @@
 .d-hero {
     padding: 18px 20px;
     border-radius: 18px;
-    background: #fff;
-    color: var(--ink);
-    border: 1px solid var(--line);
+    background: var(--white);
+    color: var(--dark-grey);
+    border: 1px solid var(--line-soft);
     border-left: 6px solid var(--c);
     box-shadow: var(--shadow-md);
 }
 .d-hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-.d-hero-no { font-weight: 700; font-size: 1.1rem; letter-spacing: -0.01em; color: var(--ink); }
+.d-hero-no { font-weight: 700; font-size: 1.1rem; letter-spacing: -0.01em; color: var(--dark-grey); }
 .d-hero-status {                                        /* 状态标签：浅底 + 深字 / status pill: light background + dark text */
     padding: 4px 14px;
     border-radius: 999px;
@@ -268,27 +272,27 @@
 .d-hero-when { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .d-hero-when .chip { padding: 10px 14px; border-radius: 14px; background: var(--c-soft); }
 .d-hero-when small { display: block; font-size: 0.72rem; font-weight: 700; color: var(--c-dark); text-transform: uppercase; letter-spacing: .05em; }
-.d-hero-when strong { display: block; font-size: 1.15rem; color: var(--ink); }
+.d-hero-when strong { display: block; font-size: 1.15rem; color: var(--dark-grey); }
 
 /* 分区卡片 / Section cards */
 .d-card {
     padding: 16px 18px;
-    background: #fff;
-    border: 1px solid var(--line);
+    background: var(--white);
+    border: 1px solid var(--line-soft);
     border-radius: 16px;
     box-shadow: var(--shadow-sm);
 }
-.sec-title { margin: 0 0 12px; font-size: 0.78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--green-700); }
+.sec-title { margin: 0 0 12px; font-size: 0.78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--header-text-green); }
 
 /* 物品 / Items */
 .d-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.d-item { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; background: var(--canvas); font-weight: 600; font-size: 0.95rem; }
+.d-item { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; background: var(--canvas-soft); font-weight: 600; font-size: 0.95rem; }
 .thumb {
     width: 52px; height: 52px;
     flex-shrink: 0;
     border-radius: 12px;
-    border: 1px solid var(--line);
-    background: linear-gradient(135deg, var(--green-100), var(--canvas));
+    border: 1px solid var(--line-soft);
+    background: linear-gradient(135deg, var(--button-inside-light-green), var(--canvas-soft));
     overflow: hidden;
     display: flex; align-items: center; justify-content: center;
     font-size: 1.3rem;
@@ -303,8 +307,8 @@
     width: 40px; height: 40px;
     flex-shrink: 0;
     border-radius: 50%;
-    background: var(--green-800);
-    color: #fff;
+    background: var(--full-button-normal-green);
+    color: var(--white);
     font-weight: 700;
     display: flex; align-items: center; justify-content: center;
     overflow: hidden;
@@ -320,8 +324,8 @@
     height: 170px;
     border-radius: 14px;
     overflow: hidden;
-    border: 1px solid var(--line);
-    background: var(--canvas);
+    border: 1px solid var(--line-soft);
+    background: var(--canvas-soft);
 }
 .map-box iframe { width: 100%; height: 100%; border: 0; pointer-events: none; }   /* 点击由上面覆盖的链接处理 / clicks handled by the link laid over it */
 .map-box a { position: absolute; inset: 0; cursor: pointer; }
@@ -335,7 +339,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    background: linear-gradient(to top, #fff 70%, rgba(255, 255, 255, 0));
+    background: linear-gradient(to top, var(--white) 70%, transparent);
 }
 .d-actions .btn { flex: 1 1 110px; }
 
@@ -343,20 +347,20 @@
    Decision card: big Accept / Decline buttons when someone is waiting for my approval */
 .d-decision {
     padding: 16px 18px;
-    background: #fff;
-    border: 1px solid #f0a030;
-    border-left: 6px solid #f0a030;
+    background: var(--white);
+    border: 1px solid var(--dark-yellow);
+    border-left: 6px solid var(--dark-yellow);
     border-radius: 16px;
     box-shadow: var(--shadow-md);
 }
-.d-decision p { margin: 0 0 14px; font-size: 0.95rem; line-height: 1.45; color: var(--ink); }
+.d-decision p { margin: 0 0 14px; font-size: 0.95rem; line-height: 1.45; color: var(--dark-grey); }
 .d-decision-btns { display: flex; gap: 10px; }
 .d-decision-btns .btn { flex: 1; }
 .btn-lg { padding: 13px 22px; font-size: 1rem; }
 
 /* 提示条 / Notes */
-.d-note { margin: 0; padding: 12px 16px; border-radius: 14px; background: #fff8e1; border: 1px solid #f3e3a4; color: #7a6512; font-size: 0.88rem; line-height: 1.45; }
-.d-note.is-action { background: #fff3df; border-color: #f0a030; border-left-width: 5px; color: #7a4a05; font-size: 0.92rem; }   /* 需要我处理 / needs my decision */
+.d-note { margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--yellow); border: 1px solid var(--dark-yellow); color: var(--dark-grey); font-size: 0.88rem; line-height: 1.45; }
+.d-note.is-action { background: var(--yellow); border-color: var(--dark-yellow); border-left-width: 5px; color: var(--dark-grey); font-size: 0.92rem; }   /* 需要我处理 / needs my decision */
 
 /* ---------- 弹窗 / Modal ---------- */
 .modal {
@@ -367,39 +371,39 @@
     align-items: center;
     justify-content: center;
     padding: 16px;
-    background: rgba(20, 35, 25, .45);
+    background: var(--modal-backdrop);
 }
 .modal-card {
     width: min(560px, 100%);
     max-height: 92vh;
     overflow-y: auto;
     padding: 26px;
-    background: #fff;                    /* 弹窗必须是实心白色 / modal must be solid white */
+    background: var(--white);                    /* 弹窗必须是实心白色 / modal must be solid white */
     border-radius: 22px;
-    box-shadow: 0 20px 60px rgba(20, 35, 25, .25);
+    box-shadow: var(--modal-shadow);
 }
 .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-.modal-head h2 { margin: 0; font-size: 1.3rem; }
-.x-btn { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--canvas); cursor: pointer; font-size: 0.95rem; }
-.x-btn:hover { background: #fdeceb; color: #c0392b; }
+.modal-head h2 { margin: 0; font-size: 1.3rem; color: var(--dark-grey); }
+.x-btn { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--canvas-soft); color: var(--dark-grey); cursor: pointer; font-size: 0.95rem; }
+.x-btn:hover { background: var(--red); color: var(--dark-red); }
 
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; min-width: 0; }
 .field label { font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); }
 .field input, .field select {
     padding: 11px 14px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-soft);
     border-radius: 12px;
-    background: var(--canvas);
+    background: var(--canvas-soft);
     font: inherit;
     font-size: 1rem;
-    color: var(--ink);
+    color: var(--dark-grey);
     transition: border-color .15s, box-shadow .15s, background-color .15s;
 }
 .field input:focus, .field select:focus {
     outline: none;
-    background: #fff;
-    border-color: var(--green-300);
-    box-shadow: 0 0 0 3px rgba(93, 184, 88, .15);
+    background: var(--white);
+    border-color: var(--button-border-dark-green);
+    box-shadow: var(--ring-green-focus);
 }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
@@ -407,20 +411,20 @@
 .modal.is-edit .create-only { display: none; }
 
 /* 物品多选列表 / Item multi-select list */
-.items-pick { max-height: 210px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); }
+.items-pick { max-height: 210px; overflow-y: auto; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--canvas-soft); }
 .items-pick .hint { margin: 0; padding: 14px; color: var(--ink-faint); font-size: 0.9rem; text-align: center; }
-.item-opt { display: flex; align-items: center; gap: 12px; padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--line); }
+.item-opt { display: flex; align-items: center; gap: 12px; padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--line-soft); }
 .item-opt:last-child { border-bottom: 0; }
-.item-opt:hover { background: var(--green-50); }
-.item-opt input { width: 18px; height: 18px; accent-color: var(--green-800); }
+.item-opt:hover { background: var(--button-inside-light-green); }
+.item-opt input { width: 18px; height: 18px; accent-color: var(--full-button-normal-green); }
 .item-opt .thumb { width: 44px; height: 44px; border-radius: 10px; }
 .item-opt span.t { font-weight: 600; font-size: 0.95rem; }
 
-.form-error { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: #fdeceb; color: #b5292e; font-size: 0.88rem; }
+.form-error { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--red); color: var(--dark-red); font-size: 0.88rem; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
 
 /* ---------- 滚动条 / Scrollbars ---------- */
-.appt-list, .appt-details, .items-pick { scrollbar-width: thin; scrollbar-color: #d5dbd8 transparent; }
+.appt-list, .appt-details, .items-pick { scrollbar-width: thin; scrollbar-color: var(--grey) transparent; }
 
 /* ---------- 小屏幕 / Small screens ---------- */
 @media (max-width: 1100px) {

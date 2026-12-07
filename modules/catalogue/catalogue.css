@@ -1,57 +1,24 @@
 #catalogue-page {
-  /* Color tokens / 颜色变量 */
-  --white: #fff;
-  --catalogue-paper: #fff;
-  --catalogue-ink: #26342d;
-  --catalogue-muted: #78827b;
+  /* Transparent variants derived from palette */
+  --glass-white: rgba(255, 255, 255, 0.9);
+  --glass-white-soft: rgba(255, 255, 255, 0.75);
+  --glass-blue: color-mix(in srgb, var(--blue) 25%, transparent);
+  --glass-red: color-mix(in srgb, var(--red) 85%, transparent);
+  --line-soft: color-mix(in srgb, var(--dark-grey) 14%, transparent);
+  --line-pill: color-mix(in srgb, var(--dark-grey) 22%, transparent);
 
-  --catalogue-green: #78ad4a;
-  --catalogue-green-dark: #4f8135;
-  --catalogue-green-pale: #f0f7e9;
-  --focus-border-green: #9cbe80;
-  --accent-border-green: #b8d39e;
-  --focus-ring-green: rgba(120, 173, 74, 0.13);
-  --active-ring-green: rgba(120, 173, 74, 0.35);
-  --card-focus-ring-green: rgba(120, 173, 74, 0.55);
+  --focus-ring-green: color-mix(in srgb, var(--full-button-normal-green) 16%, transparent);
+  --active-ring-green: color-mix(in srgb, var(--full-button-normal-green) 35%, transparent);
+  --card-focus-ring-green: color-mix(in srgb, var(--full-button-normal-green) 55%, transparent);
 
-  --catalogue-line: #e5e9e5;
-  --input-border-grey: #dfe5df;
-  --card-border-grey: #e3e7e2;
-  --placeholder-grey: #929b94;
-  --photo-bg-grey: #f1f3f0;
-  --placeholder-bg-grey: #f0f3f0;
-  --placeholder-line-grey: #d7ddd8;
-  --placeholder-icon-grey: #879189;
-  --spinner-track-grey: #e5ece2;
-
-  --shadow-ink-soft: rgba(38, 52, 45, 0.06);
-  --shadow-ink-mid: rgba(38, 52, 45, 0.1);
-  --shadow-ink-strong: rgba(38, 52, 45, 0.12);
-  --shadow-green-card: rgba(49, 74, 50, 0.08);
-  --pill-border-ink: rgba(38, 52, 45, 0.2);
-
-  --icon-default-bg: #f3f6f1;
-  --icon-default-ink: #394b3e;
-  --icon-books-bg: #f1edfa;
-  --icon-books-ink: #64528a;
-  --icon-electronics-bg: #eef4f3;
-  --icon-electronics-ink: #476b6b;
-  --icon-others-bg: #f5f2eb;
-  --icon-others-ink: #73684c;
-
-  --empty-sun-gold: #e8c98d;
-  --empty-box-bg: #edf3eb;
-  --empty-box-border: #88a58e;
-  --empty-leaf-green: #6f9a75;
-
-  --error-bg-red: #f9e9e4;
-  --error-ink-red: #9c4b38;
+  --shadow-ink-soft: color-mix(in srgb, var(--dark-grey) 6%, transparent);
+  --shadow-ink-mid: color-mix(in srgb, var(--dark-grey) 12%, transparent);
+  --shadow-ink-strong: color-mix(in srgb, var(--dark-grey) 16%, transparent);
 
   min-width: 0;
   min-height: 100vh;
   padding: 32px 32px 26px;
-  color: var(--catalogue-ink);
-  background: var(--catalogue-background);
+  color: var(--dark-grey);
   font-family: "Segoe UI", Arial, sans-serif;
 }
 
@@ -116,21 +83,22 @@
   min-width: 0;
   height: 42px;
   padding: 0 14px;
-  border: 1px solid var(--input-border-grey);
+  border: 1px solid var(--line-soft);
   border-radius: 10px;
   outline: 0;
-  background: var(--catalogue-paper);
-  color: var(--catalogue-ink);
+  background: var(--glass-white);
+  color: var(--dark-grey);
   font-size: 13px;
 }
 
 #catalogue-page .search-form input:focus {
-  border-color: var(--focus-border-green);
+  border-color: var(--button-border-dark-green);
+  background: var(--white);
   box-shadow: 0 0 0 3px var(--focus-ring-green);
 }
 
 #catalogue-page .search-form input::placeholder {
-  color: var(--placeholder-grey);
+  color: var(--grey);
 }
 
 #catalogue-page #catalogue-location-filter {
@@ -150,25 +118,26 @@
 #catalogue-page .catalogue-location-menu {
   width: 100%;
   max-width: none;
-  border-color: var(--catalogue-line);
+  border-color: var(--line-soft);
   border-radius: 10px;
+  background: var(--white);
   box-shadow: 0 8px 18px var(--shadow-ink-strong);
 }
 
 #catalogue-page .catalogue-location-menu .location-option-item {
   overflow: hidden;
-  color: var(--catalogue-ink);
+  color: var(--dark-grey);
   font-size: 12px;
   text-overflow: ellipsis;
 }
 
 #catalogue-page .catalogue-location-menu .location-option-item:hover,
 #catalogue-page .catalogue-location-menu .location-option-item:focus-visible {
-  background-color: var(--catalogue-green-pale);
+  background-color: var(--accent-light-green);
 }
 
 #catalogue-page .catalogue-location-menu .location-option-empty {
-  color: var(--catalogue-muted);
+  color: #2b2b2b;
   font-size: 12px;
 }
 
@@ -182,7 +151,7 @@
   padding: 0 20px;
   border: 0;
   border-radius: 10px;
-  background: var(--catalogue-green);
+  background: var(--full-button-normal-green);
   color: var(--white);
   font-size: 13px;
   font-weight: 700;
@@ -191,7 +160,7 @@
 
 #catalogue-page .search-button:hover,
 #catalogue-page .retry-button:hover {
-  background: var(--catalogue-green-dark);
+  background: var(--full-button-hover-dark-green);
 }
 
 #catalogue-page .search-button:active,
@@ -207,10 +176,10 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  border: 1.5px solid var(--accent-border-green);
+  border: 1.5px solid var(--button-border-dark-green);
   border-radius: 11px;
-  background: var(--catalogue-paper);
-  color: var(--catalogue-ink);
+  background: var(--glass-white);
+  color: var(--dark-grey);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
@@ -220,8 +189,8 @@
 }
 
 #catalogue-page .cart-link:hover {
-  border-color: var(--catalogue-green);
-  background: var(--catalogue-green-pale);
+  border-color: var(--full-button-normal-green);
+  background: var(--accent-light-green);
   transform: translateY(-1px);
 }
 
@@ -233,7 +202,7 @@
 #catalogue-page .cart-link svg {
   width: 20px;
   height: 20px;
-  color: var(--catalogue-green-dark);
+  color: var(--link-green);
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -246,7 +215,7 @@
   height: 22px;
   padding: 0;
   border-radius: 50%;
-  background: var(--catalogue-green);
+  background: var(--full-button-normal-green);
   color: var(--white);
   font-size: 10px;
   font-weight: 800;
@@ -278,7 +247,7 @@
 
 #catalogue-page .section-kicker {
   margin: 0 0 6px;
-  color: var(--catalogue-green-dark);
+  color: var(--header-text-green);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -287,7 +256,7 @@
 #catalogue-page .section-heading h1,
 #catalogue-page .items-heading-row h2 {
   margin: 0;
-  color: var(--catalogue-ink);
+  color: var(--dark-grey);
   font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -300,7 +269,7 @@
 #catalogue-page .section-description,
 #catalogue-page .items-result-count {
   margin: 0 0 2px;
-  color: var(--catalogue-muted);
+  color: #2b2b2b;
   font-size: 14px;
 }
 
@@ -322,7 +291,7 @@
 
 #catalogue-page .others-subcategory-heading {
   margin: 14px 0 0;
-  color: var(--catalogue-ink);
+  color: var(--dark-grey);
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -335,17 +304,17 @@
 #catalogue-page .back-to-categories {
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--catalogue-line);
+  border: 1px solid var(--line-soft);
   border-radius: 9px;
-  background: var(--catalogue-paper);
-  color: var(--catalogue-green-dark);
+  background: var(--glass-white);
+  color: var(--link-green);
   font-size: 12px;
   font-weight: 700;
 }
 
 #catalogue-page .back-to-categories:hover {
-  border-color: var(--accent-border-green);
-  background: var(--catalogue-green-pale);
+  border-color: var(--button-border-dark-green);
+  background: var(--accent-light-green);
 }
 
 #catalogue-page .category-card {
@@ -356,17 +325,17 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid var(--catalogue-line);
+  border: 1px solid var(--line-soft);
   border-radius: 13px;
-  background: var(--catalogue-paper);
-  color: var(--catalogue-ink);
+  background: var(--glass-white);
+  color: var(--dark-grey);
   text-align: center;
   transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
 #catalogue-page .category-card:hover {
-  border-color: var(--accent-border-green);
-  box-shadow: 0 7px 18px var(--shadow-green-card);
+  border-color: var(--button-border-dark-green);
+  box-shadow: 0 7px 18px var(--shadow-ink-mid);
   transform: translateY(-2px);
 }
 
@@ -377,13 +346,13 @@
 }
 
 #catalogue-page .category-card:disabled:hover {
-  border-color: var(--catalogue-line);
+  border-color: var(--line-soft);
   box-shadow: none;
 }
 
 #catalogue-page .category-card[aria-pressed="true"] {
-  border-color: var(--catalogue-green);
-  background: var(--catalogue-green-pale);
+  border-color: var(--full-button-normal-green);
+  background: var(--accent-light-green);
   box-shadow: 0 0 0 2px var(--focus-ring-green);
 }
 
@@ -401,8 +370,8 @@
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: var(--icon-default-bg);
-  color: var(--icon-default-ink);
+  background: var(--accent-light-green);
+  color: var(--header-text-green);
 }
 
 #catalogue-page .category-icon svg {
@@ -416,18 +385,18 @@
 }
 
 #catalogue-page .category-books .category-icon {
-  background: var(--icon-books-bg);
-  color: var(--icon-books-ink);
+  background: var(--glass-red);
+  color: var(--dark-pink);
 }
 
 #catalogue-page .category-electronics .category-icon {
-  background: var(--icon-electronics-bg);
-  color: var(--icon-electronics-ink);
+  background: var(--glass-blue);
+  color: var(--dark-blue);
 }
 
 #catalogue-page .category-others .category-icon {
-  background: var(--icon-others-bg);
-  color: var(--icon-others-ink);
+  background: var(--yellow);
+  color: var(--dark-yellow);
 }
 
 #catalogue-page .category-name {
@@ -436,13 +405,13 @@
 }
 
 #catalogue-page .category-count {
-  color: var(--catalogue-muted);
+  color: #2b2b2b;
   font-size: 11px;
 }
 
 #catalogue-page .items-section {
   padding-top: 28px;
-  border-top: 1px solid var(--catalogue-line);
+  border-top: 1px solid var(--line-soft);
 }
 
 #catalogue-page .items-heading-row {
@@ -465,21 +434,60 @@
 
 #catalogue-page .donation-pagination {
   margin-top: 24px;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: center;
   gap: 14px;
 }
 
-#catalogue-page .donation-pagination[hidden] {
+#catalogue-page .donation-pagination[hidden],
+#catalogue-page .donation-pagination button[hidden] {
   display: none;
 }
 
+#catalogue-page .donation-pagination > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 16px;
+  border: 1px solid var(--button-border-dark-green);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--header-text-green);
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+#catalogue-page .donation-pagination > button:hover:not(:disabled) {
+  border-color: var(--full-button-normal-green);
+  background: var(--button-inside-light-green);
+  transform: translateY(-1px);
+}
+
+#catalogue-page .donation-pagination > button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#catalogue-page .donation-pagination > button:first-child {
+  grid-column: 1;
+  justify-self: end;
+}
+
 #catalogue-page .donation-page-indicator {
+  grid-column: 2;
+  justify-self: center;
   margin: 0;
-  color: var(--catalogue-muted);
+  color: #2b2b2b;
   font-size: 13px;
   font-weight: 600;
+}
+
+#catalogue-page .donation-pagination > button:last-child {
+  grid-column: 3;
+  justify-self: start;
 }
 
 #catalogue-page .donation-card {
@@ -487,9 +495,9 @@
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--card-border-grey);
+  border: 1px solid var(--line-soft);
   border-radius: 11px;
-  background: var(--catalogue-paper);
+  background: var(--glass-white);
   color: inherit;
   transition: box-shadow 150ms ease, transform 150ms ease;
 }
@@ -520,17 +528,17 @@
 #catalogue-page .donation-card-image {
   display: block;
   object-fit: cover;
-  background: var(--photo-bg-grey);
+  background: var(--accent-light-green);
 }
 
 #catalogue-page .photo-placeholder {
   display: grid;
   place-items: center;
   background:
-    linear-gradient(135deg, transparent 49.5%, var(--placeholder-line-grey) 50%, transparent 50.8%),
-    linear-gradient(45deg, transparent 49.5%, var(--placeholder-line-grey) 50%, transparent 50.8%),
-    var(--placeholder-bg-grey);
-  color: var(--placeholder-icon-grey);
+    linear-gradient(135deg, transparent 49.5%, var(--line-soft) 50%, transparent 50.8%),
+    linear-gradient(45deg, transparent 49.5%, var(--line-soft) 50%, transparent 50.8%),
+    var(--glass-white-soft);
+  color: #2b2b2b;
 }
 
 #catalogue-page .photo-placeholder svg {
@@ -550,7 +558,7 @@
 #catalogue-page .donation-card-title {
   overflow: hidden;
   margin: 0;
-  color: var(--catalogue-ink);
+  color: var(--dark-grey);
   font-size: 15px;
   font-weight: 700;
   line-height: 1.35;
@@ -563,7 +571,7 @@
   align-items: center;
   gap: 4px;
   margin: 7px 0 0;
-  color: var(--catalogue-muted);
+  color: #2b2b2b;
   font-size: 12px;
 }
 
@@ -588,9 +596,9 @@
   max-width: 100%;
   padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid var(--pill-border-ink);
-  background: var(--catalogue-green-pale);
-  color: var(--catalogue-ink);
+  border: 1px solid var(--line-pill);
+  background: var(--accent-light-green);
+  color: var(--dark-grey);
   font-size: 12px;
   font-weight: 600;
   overflow: hidden;
@@ -602,12 +610,12 @@
   margin: 8px 0 0;
   padding: 0 13px 13px;
   overflow-wrap: anywhere;
-  color: var(--catalogue-muted);
+  color: #2b2b2b;
   font-size: 12px;
 }
 
 #catalogue-page .donation-card-donor-link {
-  color: var(--catalogue-green-dark);
+  color: var(--link-green);
   font-weight: 600;
   text-decoration: none;
 }
@@ -637,7 +645,7 @@
 #catalogue-page .catalogue-state p {
   max-width: 390px;
   margin: 0;
-  color: var(--catalogue-muted);
+  color: #2b2b2b;
   font-size: 12px;
   line-height: 1.55;
 }
@@ -645,8 +653,8 @@
 #catalogue-page .loading-spinner {
   width: 26px;
   height: 26px;
-  border: 3px solid var(--spinner-track-grey);
-  border-top-color: var(--catalogue-green);
+  border: 3px solid var(--accent-light-green);
+  border-top-color: var(--full-button-normal-green);
   border-radius: 50%;
   animation: catalogue-spin 850ms linear infinite;
 }
@@ -664,7 +672,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--empty-sun-gold);
+  background: var(--dark-yellow);
 }
 
 #catalogue-page .empty-box {
@@ -673,9 +681,9 @@
   left: 10px;
   width: 54px;
   height: 37px;
-  border: 2px solid var(--empty-box-border);
+  border: 2px solid var(--accent-dark-green);
   border-radius: 8px 8px 12px 12px;
-  background: var(--empty-box-bg);
+  background: var(--accent-light-green);
 }
 
 #catalogue-page .empty-box::before {
@@ -683,7 +691,7 @@
   top: 9px;
   left: 0;
   width: 100%;
-  border-top: 2px solid var(--empty-box-border);
+  border-top: 2px solid var(--accent-dark-green);
   content: "";
 }
 
@@ -694,7 +702,7 @@
   width: 11px;
   height: 18px;
   border-radius: 12px 0 12px 0;
-  background: var(--empty-leaf-green);
+  background: var(--accent-dark-green);
   transform: rotate(28deg);
 }
 
@@ -704,8 +712,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--error-bg-red);
-  color: var(--error-ink-red);
+  background: var(--red);
+  color: var(--dark-red);
   font-weight: 800;
 }
 
@@ -715,7 +723,7 @@
 
 #catalogue-page .catalogue-footer {
   padding: 25px 10px 0;
-  color: var(--catalogue-muted);
+  color: #2b2b2b;
   text-align: center;
   font-size: 10px;
 }
@@ -941,9 +949,8 @@
     gap: 8px;
   }
 
-  #catalogue-page .donation-pagination .search-button {
-    padding-right: 12px;
-    padding-left: 12px;
+  #catalogue-page .donation-pagination > button {
+    padding: 7px 12px;
   }
 
   #catalogue-page #catalogue-location-filter {

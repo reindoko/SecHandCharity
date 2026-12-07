@@ -1,27 +1,14 @@
 /* Full page style */
 .auth-page {
-  /* Color tokens / 颜色变量 */
-  --black: #000000;
-  --white: #ffffff;
-  --grey: #555555;
-
-  --info-border-green: #1c4a1d;
-  --info-fallback-dark-green: #26342d;
-  --info-overlay-dark-green: rgba(24, 48, 28, 0.24);
+  /* Transparent variants derived from palette */
+  --info-overlay-dark: rgba(0, 0, 0, 0.25);
   --text-shadow-black: rgba(0, 0, 0, 0.65);
 
   --card-white-bg: rgba(255, 255, 255, 0.88);
-  --card-border-grey: rgba(85, 85, 85, 1.0);
-  --card-shadow-grey: rgba(85, 85, 85, 0.45);
+  --card-shadow-grey: color-mix(in srgb, var(--dark-grey) 45%, transparent);
 
   --control-white-bg: rgba(255, 255, 255, 0.08);
-  --focus-green: #93bd69;
-  --focus-hover-light-green-bg: rgba(181, 222, 144, 0.2);
-  --button-hover-green: #94b375;
-  --link-hover-green: #396f3c;
-
-  --link-blue: #3b66f5;
-  --error-red: #c94040;
+  --focus-hover-light-green-bg: color-mix(in srgb, var(--accent-green) 20%, transparent);
 
   min-height: 100vh;
   display: grid;
@@ -54,8 +41,8 @@
   padding: 40px 56px 40px 32px;
   margin-right: -36px;
   border-radius: 28px;
-  border: 2px solid var(--info-border-green);
-  background-color: var(--info-fallback-dark-green);
+  border: 2px solid var(--dark-grey);
+  background-color: var(--dark-grey);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -82,7 +69,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--info-overlay-dark-green);
+  background: var(--info-overlay-dark);
   z-index: 0;
   pointer-events: none;
 }
@@ -113,7 +100,7 @@
   max-width: 560px;
   padding: 52px 48px;
   border-radius: 34px;
-  border: 4px solid var(--card-border-grey);
+  border: 4px solid var(--grey);
   background: var(--card-white-bg);
   backdrop-filter: blur(16px);
   box-shadow: 0 18px 40px var(--card-shadow-grey);
@@ -147,7 +134,7 @@
 
 /* Hover on return button */
 .back-link:hover {
-  color: var(--link-hover-green);
+  color: var(--link-green);
 }
 
 /* Arrow on return button */
@@ -178,7 +165,7 @@
   font-size: 0.8rem;
   font-weight: 500;
   line-height: 1;
-  color: var(--error-red);
+  color: var(--dark-red);
 }
 
 /* Hide when no errors */
@@ -225,7 +212,7 @@
 
 /* Pill focused style */
 .pill-input:focus {
-  border-color: var(--focus-green);
+  border-color: var(--button-border-dark-green);
   background: var(--focus-hover-light-green-bg);
 }
 
@@ -274,7 +261,7 @@
 
 /* Link text color */
 .auth-links a {
-  color: var(--link-blue);
+  color: var(--link-green);
   text-decoration: none;
 }
 
@@ -301,7 +288,7 @@
 /* Hover on button */
 .btn-pill:hover {
   background: var(--focus-hover-light-green-bg);
-  border-color: var(--button-hover-green);
+  border-color: var(--button-border-dark-green);
 }
 
 /* Click button effect */
