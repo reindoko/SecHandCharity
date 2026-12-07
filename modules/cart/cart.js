@@ -122,7 +122,7 @@ function renderItems() {
     emptyState.className = "empty-state";
     emptyState.textContent = searchInput.value.trim()
       ? "No items match your search."
-      : "No items in your cart yet.";
+      : "No items in your basket yet.";
     itemGrid.appendChild(emptyState);
     renderPagination(0, 0);
     return;
@@ -183,8 +183,8 @@ function renderItems() {
     const trashButton = document.createElement("button");
     trashButton.type = "button";
     trashButton.className = "trash-button";
-    trashButton.setAttribute("aria-label", `Remove ${item.title || "item"} from shopping cart`);
-    trashButton.title = "Remove from shopping cart";
+    trashButton.setAttribute("aria-label", `Remove ${item.title || "item"} from donation basket`);
+    trashButton.title = "Remove from donation basket";
     trashButton.innerHTML = `
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="3 6 5 6 21 6"></polyline>
@@ -285,7 +285,7 @@ async function deleteFromCartTable(itemId) {
     .eq("item_id", itemId);
 
   if (error) {
-    showStatus(error.message || "Failed to delete item from cart.");
+    showStatus(error.message || "Failed to delete item from basket.");
     return;
   }
 
@@ -294,7 +294,7 @@ async function deleteFromCartTable(itemId) {
   catalogueMap.delete(itemId);
   checkoutItemIds = checkoutItemIds.filter((id) => id !== itemId);
   renderCheckoutList();
-  showStatus("Deleted from cart.");
+  showStatus("Deleted from basket.");
 }
 
 // Local JS array only: clears `checkoutItemIds` without touching `cart_items`
@@ -354,7 +354,7 @@ async function loadCartPageData() {
     .order("id", { ascending: true });
 
   if (cartError) {
-    showStatus(cartError.message || "Failed to load cart items.");
+    showStatus(cartError.message || "Failed to load basket items.");
     dbCartRows = [];
     catalogueItems = [];
     catalogueMap = new Map();
@@ -383,7 +383,7 @@ async function loadCartPageData() {
     .in("id", savedItemIds);
 
   if (itemsError) {
-    showStatus(itemsError.message || "Failed to load cart item details.");
+    showStatus(itemsError.message || "Failed to load basket item details.");
     catalogueItems = [];
     catalogueMap = new Map();
   } else {

@@ -400,14 +400,14 @@ async function handleCartButtonClick() {
       });
 
     if (error) {
-      throw new Error(error.message || "Failed to add item to shopping cart.");
+      throw new Error(error.message || "Failed to add item to donation basket.");
     }
 
     isInCart = true;
     syncCartButtonUi();
-    setFeedback(`Added "${loadedItem.title}" to shopping cart.`);
+    setFeedback(`Added "${loadedItem.title}" to donation basket.`);
   } catch (err) {
-    setFeedback(err.message || "Unable to add to shopping cart.", true);
+    setFeedback(err.message || "Unable to add to donation basket.", true);
   } finally {
     isUpdatingCart = false;
     if (addToCartBtnEl) addToCartBtnEl.disabled = false;
