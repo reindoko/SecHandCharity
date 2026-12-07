@@ -399,6 +399,74 @@
   color: var(--dark-yellow);
 }
 
+/* Others Subcategory Icon Colors */
+
+/* Furniture - Blue */
+#catalogue-page [data-subcategory="furniture"] .category-icon {
+  background: #faffe8;
+  color: #bcc539f4;
+}
+
+/* Home & Living - Green */
+#catalogue-page [data-subcategory="home-living"] .category-icon {
+  background: #f2e8f5;
+  color: #713296;
+}
+
+/* Toys & Games - Orange */
+#catalogue-page [data-subcategory="toys-games"] .category-icon {
+  background: #FFF0E5;
+  color: #E58A35;
+}
+
+/* Baby & Kids - Pink */
+#catalogue-page [data-subcategory="baby-kids"] .category-icon {
+  background: #FCEAF0;
+  color: #D65C88;
+}
+
+/* Sports & Outdoor - Teal */
+#catalogue-page [data-subcategory="sports-outdoor"] .category-icon {
+  background: #E4F5F3;
+  color: #29958A;
+}
+
+/* Shoes & Accessories - Purple */
+#catalogue-page [data-subcategory="shoes-accessories"] .category-icon {
+  background: #F0EAFE;
+  color: #7955B8;
+}
+
+/* Beauty & Personal Care - Rose */
+#catalogue-page [data-subcategory="beauty-personal-care"] .category-icon {
+  background: #fce8f9;
+  color: #ce63ba;
+}
+
+/* Pet Supplies - Brown */
+#catalogue-page [data-subcategory="pet-supplies"] .category-icon {
+  background: #F5EDE4;
+  color: #A87948;
+}
+
+/* Automotive Accessories - Slate Blue */
+#catalogue-page [data-subcategory="automotive-accessories"] .category-icon {
+  background: #E9EEF5;
+  color: #58769B;
+}
+
+/* Musical Instruments - Purple Pink */
+#catalogue-page [data-subcategory="musical-instruments"] .category-icon {
+  background: #F6EAF5;
+  color: #A65A9B;
+}
+
+/* Miscellaneous - Yellow */
+#catalogue-page [data-subcategory="miscellaneous"] .category-icon {
+  background: #FFF5D9;
+  color: #B58A28;
+}
+
 #catalogue-page .category-name {
   font-size: 15px;
   font-weight: 700;
