@@ -28,10 +28,6 @@
   --scrollbar-thumb-track-dark: color-mix(in srgb, var(--dark-grey) 10%, transparent);
 
   --shadow-soft-black: rgba(0, 0, 0, 0.09);
-  --shadow-lightbox-black: rgba(0, 0, 0, 0.45);
-  --lightbox-backdrop: color-mix(in srgb, var(--black) 82%, transparent);
-  --lightbox-close-bg: color-mix(in srgb, var(--dark-grey) 80%, transparent);
-  --lightbox-close-border: rgba(255, 255, 255, 0.75);
 
   --brand-green: var(--full-button-normal-green);
   --hover-green-bg: var(--button-inside-light-green);
@@ -690,9 +686,14 @@
 
 /* Lightbox */
 .photo-lightbox {
+  --lightbox-backdrop: rgba(0, 0, 0, 0.82);
+  --lightbox-close-bg: color-mix(in srgb, var(--dark-grey, #222222) 80%, transparent);
+  --lightbox-close-border: rgba(255, 255, 255, 0.75);
+  --shadow-lightbox-black: rgba(0, 0, 0, 0.45);
+
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 1000;
   background: var(--lightbox-backdrop);
   display: flex;
   align-items: center;
@@ -722,7 +723,7 @@
   border-radius: 50%;
   border: 1.5px solid var(--lightbox-close-border);
   background: var(--lightbox-close-bg);
-  color: var(--white);
+  color: var(--white, #ffffff);
   font-size: 1.45rem;
   line-height: 0;
   display: grid;
