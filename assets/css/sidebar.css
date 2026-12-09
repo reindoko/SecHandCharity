@@ -53,7 +53,11 @@
 #sidebar::-webkit-scrollbar { width: 0; }
 
 .sidebar-nav {
-  padding: 36px 12px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 36px 12px 20px;
 }
 
 .sidebar-links {
@@ -213,6 +217,23 @@
   font-weight: 700;
   line-height: 1;
   box-shadow: 0 2px 6px var(--badge-red-shadow);
+}
+
+/* 底部 Contact Us 链接 */
+.sidebar-contact-link {
+  margin-top: auto;
+  padding-top: 16px;
+  align-self: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--link-green);
+  text-decoration: none;
+  transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+.sidebar-contact-link:hover {
+  color: var(--header-text-green);
+  text-decoration: underline;
 }
 
 .main-content {

@@ -134,11 +134,26 @@
   width: 112px;
   height: 112px;
   flex: 0 0 112px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
   border: 4px solid var(--white);
   border-radius: 50%;
-  background: var(--profile-avatar-bg);
+  background: var(--profile-brand-green);
+  color: var(--white);
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
   box-shadow: var(--profile-shadow-avatar);
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+  display: block;
 }
 
 .profile-identity {
@@ -731,6 +746,7 @@
     width: 84px;
     height: 84px;
     flex-basis: 84px;
+    font-size: 1.9rem;
   }
 
   .profile-identity {

@@ -4,7 +4,6 @@ const ITEM_STATUS = "Available";
 const COMPLETED_STATUS = "Completed";
 const ITEM_PAGE_SIZE = 6;
 const REVIEW_PAGE_SIZE = 100;
-const DEFAULT_AVATAR = "/assets/images/icon-account.png";
 const LOGIN_URL = "/modules/account/login.html";
 
 const pageStatus = document.getElementById("page-status");
@@ -71,6 +70,32 @@ function escapeHTML(value) {
     '"': "&quot;",
     "'": "&#39;",
   })[character]);
+}
+
+function avatarInitial(name) {
+  const trimmed = String(name ?? "").trim();
+  if (!trimmed) return "?";
+  const match = trimmed.match(/[\p{L}\p{N}]/u);
+  return (match ? match[0] : trimmed[0]).toUpperCase();
+}
+
+function renderAvatar(name, avatarUrl) {
+  if (!profileAvatar) return;
+  const initial = avatarInitial(name);
+  const alt = `${name}'s profile picture`;
+
+  if (avatarUrl) {
+    profileAvatar.innerHTML = `<img src="${escapeHTML(avatarUrl)}" alt="${escapeHTML(alt)}">`;
+    const img = profileAvatar.querySelector("img");
+    img?.addEventListener("error", () => {
+      profileAvatar.textContent = initial;
+      profileAvatar.setAttribute("aria-label", alt);
+    }, { once: true });
+    profileAvatar.removeAttribute("aria-label");
+  } else {
+    profileAvatar.textContent = initial;
+    profileAvatar.setAttribute("aria-label", alt);
+  }
 }
 
 function errorText(error) {
@@ -208,8 +233,7 @@ function renderProfile(profile) {
 
   profileName.textContent = name;
   profileLocation.textContent = profile.location || "Location not provided";
-  profileAvatar.src = profile.avatar_url || DEFAULT_AVATAR;
-  profileAvatar.alt = `${name}'s profile picture`;
+  renderAvatar(name, profile.avatar_url);
   accountAge.textContent = formatAccountAge(profile.created_at);
   messageLink.href = `/modules/messaging/msg.html?user=${encodeURIComponent(profile.id)}`;
   messageLink.hidden = !shouldShowMessage;
@@ -679,10 +703,6 @@ async function deleteReview() {
 
 async function init() {
   initRatingDropdown();
-
-  profileAvatar.addEventListener("error", () => {
-    profileAvatar.src = DEFAULT_AVATAR;
-  }, { once: true });
 
   console.debug("[Public Profile] Waiting for Supabase auth session.");
   try {

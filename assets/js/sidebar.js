@@ -1,6 +1,7 @@
 import { supabaseClient } from './supabase-client.js';
 
 const IMAGE_PATH = "/assets/images";
+const SUPPORT_EMAIL = "jeremiahlzh-sm25@student.tarc.edu.my";
 
 // Centralized icon paths so swapping icons later only requires editing here
 const SIDEBAR_ICONS = {
@@ -128,9 +129,12 @@ function renderSidebar() {
     `;
   }).join("");
 
+  const contactHref = `mailto:${encodeURIComponent(SUPPORT_EMAIL)}?subject=${encodeURIComponent("Preloved Support")}`;
+
   sidebarElement.innerHTML = `
     <nav class="sidebar-nav" aria-label="Primary sidebar">
       <div class="sidebar-links">${linksHtml}</div>
+      <a href="${escapeHtml(contactHref)}" class="sidebar-contact-link">Contact Us</a>
     </nav>
   `;
 
