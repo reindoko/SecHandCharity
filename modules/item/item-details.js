@@ -510,7 +510,12 @@ async function ensureChatroomAndOpen(donorId) {
       }
     }
 
-    window.location.href = `${MESSAGING_PAGE_URL}?user=${encodeURIComponent(donorId)}`;
+    const targetItemId = loadedItem?.id ?? itemId;
+    const nextUrl = targetItemId
+      ? `${MESSAGING_PAGE_URL}?user=${encodeURIComponent(donorId)}&item=${encodeURIComponent(targetItemId)}`
+      : `${MESSAGING_PAGE_URL}?user=${encodeURIComponent(donorId)}`;
+
+    window.location.href = nextUrl;
   } catch (err) {
     setFeedback(err.message || "Unable to open chatroom.", true);
     isOpeningChat = false;

@@ -6,6 +6,8 @@
 import { supabaseClient } from "/assets/js/supabase-client.js";
 
 const BUCKET = "media";
+const PHOTO_BUCKET = "photos";
+const ITEM_DETAILS_URL = "/modules/item/item-details.html";
 const MAX_IMAGE_MB = 10;
 const BASE_TITLE = "SecHandCharity";
 const STATUS_PENDING = "Pending";
@@ -108,6 +110,64 @@ function saveHidden() {
 const profiles = new Map();
 const items = new Map();
 
+// ---------- 待发送物品预览条 / Pending item preview bar ----------
+let itemPreviewEl = null;
+
+function ensureItemPreviewEl() {
+    if (itemPreviewEl) return itemPreviewEl;
+    itemPreviewEl = document.createElement("div");
+    itemPreviewEl.id = "itemPreview";
+    itemPreviewEl.className = "image-preview";
+    itemPreviewEl.hidden = true;
+    itemPreviewEl.innerHTML = `
+        <img id="itemPreviewImg" alt="">
+        <span id="itemPreviewLabel" style="display:block;font-size:0.78rem;margin-top:4px;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+        <button type="button" id="removeItemPreview" title="Remove item">✕</button>
+    `;
+    messageForm.parentNode.insertBefore(itemPreviewEl, messageForm);
+    itemPreviewEl.querySelector("#removeItemPreview").addEventListener("click", () => {
+        clearPendingItem();
+    });
+    return itemPreviewEl;
+}
+
+function clearPendingItem() {
+    pendingItemId = null;
+    if (!itemPreviewEl) return;
+    const img = itemPreviewEl.querySelector("#itemPreviewImg");
+    const lbl = itemPreviewEl.querySelector("#itemPreviewLabel");
+    if (img) img.removeAttribute("src");
+    if (lbl) lbl.textContent = "";
+    itemPreviewEl.hidden = true;
+}
+
+async function syncPendingItemPreview() {
+    const bar = ensureItemPreviewEl();
+    if (!pendingItemId) {
+        bar.hidden = true;
+        return;
+    }
+    const it = await loadItem(pendingItemId);
+    if (!it || !pendingItemId) {
+        bar.hidden = true;
+        return;
+    }
+    const img = bar.querySelector("#itemPreviewImg");
+    const lbl = bar.querySelector("#itemPreviewLabel");
+    const thumb = resolveItemPhotoUrl(it.photo_urls);
+    if (img) {
+        if (thumb) {
+            img.src = thumb;
+            img.style.display = "block";
+        } else {
+            img.removeAttribute("src");
+            img.style.display = "none";
+        }
+    }
+    if (lbl) lbl.textContent = `Item: ${it.title || "Item"}`;
+    bar.hidden = false;
+}
+
 // ---------- 工具函数 / Helpers ----------
 const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -122,6 +182,7 @@ const roomName = (room) => (room.is_group ? room.name || "Group" : displayName(p
 
 // 个人资料页链接 / Profile page link
 const profileUrl = (id) => `/modules/profile/profile.html?id=${encodeURIComponent(id)}`;
+const itemDetailsUrl = (id) => `${ITEM_DETAILS_URL}?id=${encodeURIComponent(id)}`;
 
 function avatarHTML(id) {
     const p = profiles.get(id);
@@ -152,12 +213,19 @@ function firstPhoto(photo_urls) {
     return String(photo_urls).split(",")[0].trim();
 }
 
+function resolveItemPhotoUrl(photoUrls) {
+    const raw = firstPhoto(photoUrls);
+    if (!raw) return null;
+    if (/^(https?:\/\/|blob:|data:|\/)/i.test(raw)) return raw;
+    return supabaseClient.storage.from(PHOTO_BUCKET).getPublicUrl(raw).data.publicUrl;
+}
+
 const roomMessages = (roomId) => {
     const since = ts(hidden.get(String(roomId)));
     return messages.filter((m) => m.chatroom_id === roomId && ts(m.created_at) > since);
 };
 const lastMessage = (roomId) => { const l = roomMessages(roomId); return l[l.length - 1] || null; };
-const previewText = (m) => (m.message ? m.message : m.image_url ? "📷 Photo" : "");
+const previewText = (m) => (m.message ? m.message : m.image_url ? "📷 Photo" : m.item_id ? "🏷️ Item" : "");
 
 function listPreview(room, m) {
     const base = previewText(m);
@@ -369,12 +437,14 @@ async function renderChat() {
     if (!active) {
         chatEmpty.hidden = false;
         chatView.hidden = true;
+        clearPendingItem();
         return;
     }
     chatEmpty.hidden = true;
     chatView.hidden = false;
 
     renderChatHead();
+    await syncPendingItemPreview();
 
     const thread = active.id !== null ? roomMessages(active.id) : [];
     await Promise.all([...new Set(thread.map((m) => m.item_id).filter(Boolean))].map(loadItem));
@@ -461,11 +531,15 @@ chatAvatar.addEventListener("click", () => {
 
 function itemCardHTML(it, mine) {
     if (!it) return "";
-    const img = firstPhoto(it.photo_urls);
+    const img = resolveItemPhotoUrl(it.photo_urls);
+    const href = it.id != null ? itemDetailsUrl(it.id) : "#";
+    const titleInner = it.id != null
+        ? `<a href="${esc(href)}" style="color:inherit;text-decoration:underline;">${esc(it.title || "Item")}</a>`
+        : esc(it.title || "Item");
     return `
     <div class="item-card ${mine ? "" : "theirs"}">
-        <div class="thumb">${img ? `<img src="${esc(img)}" alt="">` : ""}</div>
-        <div class="info"><strong>${esc(it.title || "Item")}</strong><span>📍 ${esc(it.location || "")}</span></div>
+        <div class="thumb">${img ? `<a href="${esc(href)}"><img src="${esc(img)}" alt=""></a>` : ""}</div>
+        <div class="info"><strong>${titleInner}</strong><span>📍 ${esc(it.location || "")}</span></div>
     </div>`;
 }
 
@@ -475,6 +549,9 @@ messageArea.addEventListener("load", (e) => {
 
 // ---------- 打开聊天 / Open a chat ----------
 async function openRoom(room) {
+    if (!isActive(room)) {
+        clearPendingItem();
+    }
     active = room;
     stopEditing();
     clearImage();
@@ -590,7 +667,7 @@ messageForm.addEventListener("submit", async (e) => {
         messages = messages.map((m) => (m.id === data.id ? data : m));
         stopEditing();
     } else {
-        if (!text && !pendingImage) return;
+        if (!text && !pendingImage && !pendingItemId) return;
         setSending(true);
         try {
             if (!(await ensureRoomSaved())) return;
@@ -600,7 +677,7 @@ messageForm.addEventListener("submit", async (e) => {
             if (pendingItemId) row.item_id = Number(pendingItemId);
             const { data, error } = await supabaseClient.from("messages").insert(row).select().single();
             if (error) throw error;
-            pendingItemId = null;
+            clearPendingItem();
             if (!messages.some((m) => m.id === data.id)) messages.push(data);
             messageInput.value = "";
             clearImage();
@@ -744,6 +821,7 @@ async function deleteChat(room = active) {
     if (room.id === null) {
         if (wasActive) {
             active = null;
+            clearPendingItem();
             stopEditing();
             clearImage();
         }
@@ -762,6 +840,7 @@ async function deleteChat(room = active) {
     saveHidden();
     if (wasActive) {
         active = null;
+        clearPendingItem();
         stopEditing();
         clearImage();
     }
@@ -809,7 +888,7 @@ chatList.addEventListener("scroll", hideCtx);
 
 function chatWith(id) {
     friendsDialog.close();
-    pendingItemId = null;
+    clearPendingItem();
     openRoom(findRoomWith(id) || { id: null, is_group: false, donor_id: id, recipient_id: me.id });
 }
 
@@ -1148,6 +1227,7 @@ leaveGroupBtn.addEventListener("click", async () => {
     members.delete(roomId);
     reads.delete(roomId);
     active = null;
+    clearPendingItem();
     stopEditing();
     clearImage();
     groupInfoDialog.close();
@@ -1247,6 +1327,7 @@ async function syncGroups() {
     const activeGone = activeId !== null && !rooms.some((r) => r.id === activeId);
     if (activeGone) {
         active = null;
+        clearPendingItem();
         stopEditing();
         clearImage();
         if (groupInfoDialog.open) groupInfoDialog.close();
@@ -1374,6 +1455,14 @@ async function init() {
             findRoomWith(otherId) ||
             { id: null, is_group: false, donor_id: otherId, recipient_id: me.id };
         if (pendingItemId) messageInput.value = "Hi, I'm interested in this item. Is it still available?";
+    }
+
+    if (itemParam || roomParam) {
+        const nextParams = new URLSearchParams(location.search);
+        nextParams.delete("item");
+        nextParams.delete("chatroom");
+        const query = nextParams.toString();
+        history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}`);
     }
 
     renderList();

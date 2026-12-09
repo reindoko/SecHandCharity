@@ -22,7 +22,7 @@
           <div class="chat-list-top">
             <input type="search" id="chatSearch" class="chat-search" placeholder="Search..." autocomplete="off">
 
-            <!-- 合并菜单：添加好友 / 创建群组 -->
+            <!-- Combined menu: Add friend / New group -->
             <div class="menu-wrap">
               <button type="button" id="menuBtn" class="icon-btn new-group-btn friends-btn" title="Friends & groups"><span class="plus">+</span><span id="friendsBadge" class="badge" hidden></span></button>
               <div id="menuPop" class="menu-pop" hidden>
@@ -43,7 +43,7 @@
               <span class="avatar" id="chatAvatar"></span>
               <span id="chatName"></span>
               <div class="chat-head-actions" id="headActions" hidden>
-                <!-- 三个点菜单：编辑备注 / 添加好友 / 删除好友 -->
+                <!-- Three-dot menu: Edit remark / Add friend / Delete friend / Delete chat -->
                 <div class="menu-wrap" id="moreWrap">
                   <button type="button" class="head-btn more-btn" id="moreBtn" title="More">⋯</button>
                   <div id="morePop" class="menu-pop" hidden>
@@ -70,7 +70,11 @@
             </div>
 
             <form id="messageForm" class="message-form" autocomplete="off">
-              <button type="button" class="icon-btn" id="attachBtn" title="Attach image">📎</button>
+              <button type="button" class="icon-btn" id="attachBtn" title="Attach image" aria-label="Attach image">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                </svg>
+              </button>
               <input type="file" id="imageInput" accept="image/*" hidden>
 
               <input type="text" id="messageInput" placeholder="Enter your message..." maxlength="2000">
@@ -82,7 +86,7 @@
     </main>
   </div>
 
-  <!-- 右键菜单：聊天列表 / Right-click menu for the chat list -->
+  <!-- Right-click menu for the chat list -->
   <div id="ctxMenu" class="menu-pop ctx-menu" hidden>
     <button type="button" class="menu-item danger" id="ctxDeleteChat">Delete chat</button>
   </div>
