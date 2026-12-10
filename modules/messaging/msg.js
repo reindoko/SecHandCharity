@@ -12,6 +12,7 @@ const MAX_IMAGE_MB = 10;
 const BASE_TITLE = "SecHandCharity";
 const STATUS_PENDING = "Pending";
 const STATUS_ACCEPTED = "Accepted";
+const BLOCKED_ACTION_MESSAGE = "Your account is blocked and cannot perform this action.";
 
 // ---------- 页面元素 / DOM elements ----------
 const $ = (id) => document.getElementById(id);
@@ -85,6 +86,7 @@ const confirmAddMembers = $("confirmAddMembers");
 
 // ---------- 状态 / State ----------
 let me = null;
+let myRole = null;
 let rooms = [];
 let messages = [];
 let active = null;
@@ -109,6 +111,22 @@ function saveHidden() {
 }
 const profiles = new Map();
 const items = new Map();
+
+async function isBlockedAccount() {
+    if (myRole !== null) {
+        return myRole === "blocked";
+    }
+    if (!me?.id) return false;
+
+    const { data } = await supabaseClient
+        .from("user_profiles")
+        .select("role")
+        .eq("id", me.id)
+        .single();
+
+    myRole = String(data?.role ?? "").trim().toLowerCase();
+    return myRole === "blocked";
+}
 
 // ---------- 待发送物品预览条 / Pending item preview bar ----------
 let itemPreviewEl = null;
@@ -650,6 +668,10 @@ function setSending(v) {
 messageForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (sending || !active) return;
+    if (await isBlockedAccount()) {
+        alert(BLOCKED_ACTION_MESSAGE);
+        return;
+    }
     const text = messageInput.value.trim();
 
     if (editingId) {
@@ -747,6 +769,10 @@ function refreshFriendUI() {
 }
 
 async function sendFriendRequest(id) {
+    if (await isBlockedAccount()) {
+        alert(BLOCKED_ACTION_MESSAGE);
+        return;
+    }
     const st = friendStatus(id);
     if (st === "friends" || st === "sent") return;
     if (st === "received") return acceptRequest(friendRowOf(id));
@@ -762,6 +788,10 @@ async function sendFriendRequest(id) {
 
 async function acceptRequest(f) {
     if (!f) return;
+    if (await isBlockedAccount()) {
+        alert(BLOCKED_ACTION_MESSAGE);
+        return;
+    }
     const { data, error } = await supabaseClient
         .from("friendships")
         .update({ status: STATUS_ACCEPTED })
@@ -775,6 +805,10 @@ async function acceptRequest(f) {
 
 async function removeFriendship(f, confirmText) {
     if (!f) return;
+    if (await isBlockedAccount()) {
+        alert(BLOCKED_ACTION_MESSAGE);
+        return;
+    }
     if (confirmText && !confirm(confirmText)) return;
     const { error } = await supabaseClient.from("friendships").delete().eq("id", f.id);
     if (error) return alert("Could not update friends: " + error.message);
@@ -783,6 +817,10 @@ async function removeFriendship(f, confirmText) {
 }
 
 async function editRemark(id) {
+    if (await isBlockedAccount()) {
+        alert(BLOCKED_ACTION_MESSAGE);
+        return;
+    }
     const input = prompt(`Remark for ${nameOf(id)} (leave empty to remove):`, remarks.get(id) || "");
     if (input === null) return;
     const text = input.trim().slice(0, 30);
@@ -1006,6 +1044,10 @@ groupUsers.addEventListener("change", (e) => {
 });
 
 createGroupBtn.addEventListener("click", async () => {
+    if (await isBlockedAccount()) {
+        groupError.textContent = BLOCKED_ACTION_MESSAGE;
+        return;
+    }
     const name = groupName.value.trim();
     const chosen = [...picked].filter((id) => friendIds().includes(id));
     if (!name) { groupError.textContent = "Please enter a group name."; return; }
@@ -1145,6 +1187,10 @@ function renderGroupInfo() {
 }
 
 renameBtn.addEventListener("click", async () => {
+    if (await isBlockedAccount()) {
+        groupInfoError.textContent = BLOCKED_ACTION_MESSAGE;
+        return;
+    }
     const name = renameInput.value.trim();
     if (!name) { groupInfoError.textContent = "Please enter a group name."; return; }
     if (name === active.name) return;
@@ -1172,6 +1218,10 @@ groupMembers.addEventListener("click", async (e) => {
     if (b.dataset.act === "addfriend") {
         await sendFriendRequest(uid);
     } else if (b.dataset.act === "kick") {
+        if (await isBlockedAccount()) {
+            groupInfoError.textContent = BLOCKED_ACTION_MESSAGE;
+            return;
+        }
         if (!confirm(`Remove ${displayName(uid)} from this group?`)) return;
         const { data: kicked, error } = await supabaseClient.rpc("kick_group_member", {
             p_chatroom_id: active.id,
@@ -1190,6 +1240,10 @@ groupMembers.addEventListener("click", async (e) => {
 
 leaveGroupBtn.addEventListener("click", async () => {
     if (!active || !active.is_group) return;
+    if (await isBlockedAccount()) {
+        groupInfoError.textContent = BLOCKED_ACTION_MESSAGE;
+        return;
+    }
     const currentMembers = members.get(active.id) || [];
     const remaining = currentMembers.filter((id) => id !== me.id);
     const extra = isOwner(active) && remaining.length
@@ -1281,6 +1335,10 @@ addMemberList.addEventListener("change", (e) => {
 
 confirmAddMembers.addEventListener("click", async () => {
     if (!active || !active.is_group) return;
+    if (await isBlockedAccount()) {
+        addMemberError.textContent = BLOCKED_ACTION_MESSAGE;
+        return;
+    }
     const roomId = active.id;
     const inGroup = new Set(members.get(roomId) || []);
     const chosen = [...addPicked].filter((id) => friendIds().includes(id) && !inGroup.has(id));
@@ -1339,6 +1397,10 @@ async function syncGroups() {
 
 // ---------- 删除 (D) / Delete ----------
 async function deleteMessage(id) {
+    if (await isBlockedAccount()) {
+        alert(BLOCKED_ACTION_MESSAGE);
+        return;
+    }
     if (!confirm("Delete this message?")) return;
     const msg = messages.find((m) => String(m.id) === String(id));
     const { error } = await supabaseClient.from("messages").delete().eq("id", id).eq("sender_id", me.id);
@@ -1430,6 +1492,13 @@ async function init() {
     const { data: { user } } = await supabaseClient.auth.getUser();
     if (!user) { window.location.href = "/modules/account/login.html"; return; }
     me = user;
+
+    const { data: profile } = await supabaseClient
+        .from("user_profiles")
+        .select("role")
+        .eq("id", me.id)
+        .single();
+    myRole = String(profile?.role ?? "").trim().toLowerCase();
 
     await Promise.all([loadRoomsAndMessages(), loadFriends()]);
 

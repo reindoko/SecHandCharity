@@ -36,6 +36,12 @@
     --notif-badge-msg-bg: var(--accent-green);
     --notif-badge-appt-bg: #facc15;
     --notif-badge-wish-bg: #60a5fa;
+    --notif-badge-warn-bg: var(--pink);
+    --notif-warn-pill-unread: color-mix(in srgb, var(--pink) 78%, var(--white));
+    --notif-warn-pill-unread-hover: color-mix(in srgb, var(--pink) 92%, var(--white));
+    --notif-warn-pill-read: color-mix(in srgb, var(--pink) 42%, transparent);
+    --notif-warn-pill-read-hover: color-mix(in srgb, var(--pink) 60%, transparent);
+    --notif-warn-border: color-mix(in srgb, var(--dark-red) 35%, transparent);
 
     display: flex;
     flex-direction: column;
@@ -171,6 +177,29 @@
     transform: translateY(-1px);
 }
 
+/* Warning pill styling */
+.notif-pill.warning.unread {
+    background: var(--notif-warn-pill-unread);
+    border-color: var(--notif-warn-border);
+}
+
+.notif-pill.warning.unread:hover {
+    background: var(--notif-warn-pill-unread-hover);
+}
+
+.notif-pill.warning.read {
+    background: var(--notif-warn-pill-read);
+    border-color: var(--notif-warn-border);
+}
+
+.notif-pill.warning.read:hover {
+    background: var(--notif-warn-pill-read-hover);
+}
+
+.notif-pill.warning .notif-icon {
+    background: color-mix(in srgb, var(--pink) 85%, var(--white));
+}
+
 /* Evenly aligned left icon slot */
 .notif-icon-wrap {
     position: relative;
@@ -207,6 +236,10 @@
 
 .notif-pill.unread .notif-dot {
     display: block;
+}
+
+.notif-pill.warning.unread .notif-dot {
+    background: var(--dark-red);
 }
 
 .notif-content {
@@ -257,7 +290,7 @@
     border-radius: 999px;
     white-space: nowrap;
     flex-shrink: 0;
-    color: #000000;
+    color: var(--notif-ink);
 }
 
 .notif-badge.message {
@@ -270,6 +303,12 @@
 
 .notif-badge.wishlist {
     background: var(--notif-badge-wish-bg);
+}
+
+.notif-badge.warning {
+    background: var(--notif-badge-warn-bg);
+    color: var(--notif-ink);
+    border: 1px solid var(--notif-warn-border);
 }
 
 .notif-pill.read .notif-badge {

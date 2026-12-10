@@ -9,6 +9,7 @@ const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const MAX_EXTRA_PHOTOS = 10;
 const MAX_TITLE_CHARS = 120;
 const MAX_DESCRIPTION_CHARS = 2000;
+const BLOCKED_ACTION_MESSAGE = "Your account is blocked and cannot perform this action.";
 
 const CATEGORY_OPTIONS = {
   item_type: [
@@ -83,6 +84,7 @@ const editingItemId = params.get("id")?.trim() || "";
 const isEditMode = Boolean(editingItemId);
 
 let currentUser = null;
+let currentUserRole = null;
 let existingItem = null;
 
 // Selected category values keyed by field name
@@ -100,6 +102,22 @@ let existingThumbnailUrl = "";
 // Extra photos state (up to 10)
 let extraPhotos = [];
 let isSubmitting = false;
+
+async function isBlockedAccount() {
+  if (currentUserRole !== null) {
+    return currentUserRole === "blocked";
+  }
+  if (!currentUser?.id) return false;
+
+  const { data } = await supabaseClient
+    .from("user_profiles")
+    .select("role")
+    .eq("id", currentUser.id)
+    .single();
+
+  currentUserRole = String(data?.role ?? "").trim().toLowerCase();
+  return currentUserRole === "blocked";
+}
 
 function getNormalizedStatus(item) {
   return String(item?.status || "").trim().toLowerCase();
@@ -427,6 +445,11 @@ async function handleSave({ targetStatus }) {
   if (isSubmitting || !currentUser) return;
   clearAllErrors();
 
+  if (await isBlockedAccount()) {
+    setFieldError("form", BLOCKED_ACTION_MESSAGE);
+    return;
+  }
+
   const isDraft = targetStatus.trim().toLowerCase() === "drafted";
   const isValid = validateForm({ requireAllFields: !isDraft });
   if (!isValid) return;
@@ -690,6 +713,13 @@ async function initItemPostPage() {
 
   currentUser = session.user;
   await ensureUserProfile(currentUser);
+
+  const { data: profile } = await supabaseClient
+    .from("user_profiles")
+    .select("role")
+    .eq("id", currentUser.id)
+    .single();
+  currentUserRole = String(profile?.role ?? "").trim().toLowerCase();
 
   if (isEditMode) {
     await loadExistingItem();

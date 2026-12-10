@@ -44,6 +44,7 @@ const PHOTO_BUCKET = "photos";                                      // 产品照
 const COUNTRY_CODES = "my";                                         // 地址搜索限制在哪个国家（"my" = 马来西亚；"" = 全世界） / limit address search to a country ("my" = Malaysia; "" = worldwide)
 const DEFAULT_CENTER = { lat: 5.9804, lng: 116.0735 };              // 地图一开始的中心（亚庇） / initial map centre (Kota Kinabalu)
 const DEFAULT_ZOOM = 12;
+const BLOCKED_ACTION_MESSAGE = "Your account is blocked and cannot perform this action.";
 
 // ---------- 页面元素 / DOM elements ----------
 const $ = (id) => document.getElementById(id);
@@ -65,6 +66,7 @@ const reserveBtn = $("reserveBtn");
 
 // ---------- 状态 / State ----------
 let me = null;               // 当前登录用户 / current user
+let myRole = null;           // 当前用户角色缓存 / cached user role
 let cart = [];               // 选中的购物车物品 [{ cartId, item }] / selected items from the cart
 let busy = false;            // 防止重复提交 / prevents double submits
 const profiles = new Map();  // 用户资料缓存 / user profile cache
@@ -76,6 +78,22 @@ let Autocomplete = null;     // google.maps.places.AutocompleteSuggestion
 let sessionToken = null;     // 自动完成的会话标记（选中后重置，省钱） / autocomplete session token (reset after a pick)
 let pin = null;              // 图钉的位置 { lat, lng }；还没放就是 null / pin position, or null if not placed yet
 let pinText = "";            // 放图钉时对应的地址文字（用来检查地址有没有被改过） / address text the pin belongs to (to detect later edits)
+
+async function isBlockedAccount() {
+    if (myRole !== null) {
+        return myRole === "blocked";
+    }
+    if (!me?.id) return false;
+
+    const { data } = await supabaseClient
+        .from("user_profiles")
+        .select("role")
+        .eq("id", me.id)
+        .single();
+
+    myRole = String(data?.role ?? "").trim().toLowerCase();
+    return myRole === "blocked";
+}
 
 // ---------- 工具函数 / Helpers ----------
 
@@ -686,6 +704,10 @@ form.addEventListener("submit", async (e) => {
     clearMsg();
     closePops();
 
+    if (await isBlockedAccount()) {
+        return showMsg(BLOCKED_ACTION_MESSAGE);
+    }
+
     const addr = fAddress.value.trim();
     const extra = fExtra.value.trim();
     const date = fDate.value;
@@ -822,6 +844,13 @@ async function init() {
     const { data: { user } } = await supabaseClient.auth.getUser();
     if (!user) { window.location.href = "/modules/account/login.html"; return; }
     me = user;
+
+    const { data: profile } = await supabaseClient
+        .from("user_profiles")
+        .select("role")
+        .eq("id", me.id)
+        .single();
+    myRole = String(profile?.role ?? "").trim().toLowerCase();
 
     const mapReady = initMap();                      // 地图和购物车同时加载 / load the map and the cart in parallel
     updateHint();

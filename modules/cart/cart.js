@@ -6,6 +6,7 @@ const CATALOGUE_URL = "/modules/catalogue/catalogue.html";
 const ITEM_DETAILS_URL = "/modules/item/item-details.html";
 const SCHEDULER_URL = "/modules/collection/appt.html";
 const ITEMS_PER_PAGE = 12;
+const BLOCKED_ACTION_MESSAGE = "Your account is blocked and cannot perform this action.";
 
 const itemGrid = document.getElementById("item-grid");
 const paginationEl = document.getElementById("cart-pagination");
@@ -17,6 +18,7 @@ const backdrop = document.getElementById("sidebar-backdrop");
 const statusMessage = document.getElementById("status-message");
 
 let currentUser = null;
+let currentUserRole = null;
 let catalogueMap = new Map();
 // Only items already in `cart_items` for the current user
 let catalogueItems = [];
@@ -25,6 +27,22 @@ let dbCartRows = [];
 // Local JS array of itemIds selected into the right-hand Checkout list
 let checkoutItemIds = [];
 let currentPage = 1;
+
+async function isBlockedAccount() {
+  if (currentUserRole !== null) {
+    return currentUserRole === "blocked";
+  }
+  if (!currentUser?.id) return false;
+
+  const { data } = await supabaseClient
+    .from("user_profiles")
+    .select("role")
+    .eq("id", currentUser.id)
+    .single();
+
+  currentUserRole = String(data?.role ?? "").trim().toLowerCase();
+  return currentUserRole === "blocked";
+}
 
 function getItemDetailsHref(itemId) {
   return `${ITEM_DETAILS_URL}?id=${encodeURIComponent(itemId)}`;
@@ -175,7 +193,7 @@ function renderItems() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = selectedForCheckout ? "danger-button" : "primary-button";
-    button.textContent = selectedForCheckout ? "Deselect" : "Add to Checkout";
+    button.textContent = selectedForCheckout ? "Deselect" : "Add to Basket";
     button.addEventListener("click", () => {
       toggleCheckoutSelection(itemId);
     });
@@ -214,7 +232,7 @@ function renderCheckoutList() {
   if (checkoutItemIds.length === 0) {
     const emptyState = document.createElement("p");
     emptyState.className = "empty-state";
-    emptyState.textContent = "Your checkout list is empty.";
+    emptyState.textContent = "Your basket is empty.";
     cartItemsElement.appendChild(emptyState);
   } else {
     for (const itemId of checkoutItemIds) {
@@ -243,7 +261,7 @@ function renderCheckoutList() {
       const removeButton = document.createElement("button");
       removeButton.type = "button";
       removeButton.className = "remove-button";
-      removeButton.setAttribute("aria-label", `Remove ${item.title || "item"} from checkout`);
+      removeButton.setAttribute("aria-label", `Remove ${item.title || "item"} from basket`);
       removeButton.textContent = "×";
       removeButton.addEventListener("click", () => removeFromCheckoutList(itemId));
 
@@ -260,23 +278,28 @@ function toggleCheckoutSelection(itemId) {
   if (isInCheckout(itemId)) {
     checkoutItemIds = checkoutItemIds.filter((id) => id !== itemId);
     renderCheckoutList();
-    showStatus("Removed from checkout list.");
+    showStatus("Removed from basket.");
   } else {
     checkoutItemIds.push(itemId);
     renderCheckoutList();
-    showStatus("Added to checkout list.");
+    showStatus("Added to basket.");
   }
 }
 
 function removeFromCheckoutList(itemId) {
   checkoutItemIds = checkoutItemIds.filter((id) => id !== itemId);
   renderCheckoutList();
-  showStatus("Removed from checkout list.");
+  showStatus("Removed from basket.");
 }
 
 // Database + local variable: deletes from `cart_items`, removes from left list, and clears local selection
 async function deleteFromCartTable(itemId) {
   if (!currentUser) return;
+
+  if (await isBlockedAccount()) {
+    showStatus(BLOCKED_ACTION_MESSAGE);
+    return;
+  }
 
   const { error } = await supabaseClient
     .from("cart_items")
@@ -300,13 +323,13 @@ async function deleteFromCartTable(itemId) {
 // Local JS array only: clears `checkoutItemIds` without touching `cart_items`
 function clearCart() {
   if (checkoutItemIds.length === 0) {
-    showStatus("Checkout list is already empty.");
+    showStatus("Basket is already empty.");
     return;
   }
 
   checkoutItemIds = [];
   renderCheckoutList();
-  showStatus("Cleared from checkout list.");
+  showStatus("Cleared from basket.");
 }
 
 function openCart() {
@@ -412,9 +435,14 @@ document.getElementById("open-cart-button")?.addEventListener("click", openCart)
 backdrop.addEventListener("click", closeCart);
 document.getElementById("cancel-all-button").addEventListener("click", clearCart);
 
-document.getElementById("continue-button").addEventListener("click", () => {
+document.getElementById("continue-button").addEventListener("click", async () => {
   if (checkoutItemIds.length === 0) {
     showStatus("No items selected.");
+    return;
+  }
+
+  if (await isBlockedAccount()) {
+    showStatus(BLOCKED_ACTION_MESSAGE);
     return;
   }
 
@@ -432,6 +460,14 @@ async function initCartPage() {
 
   currentUser = session.user;
   await ensureUserProfile(currentUser);
+
+  const { data: profile } = await supabaseClient
+    .from("user_profiles")
+    .select("role")
+    .eq("id", currentUser.id)
+    .single();
+  currentUserRole = String(profile?.role ?? "").trim().toLowerCase();
+
   await loadCartPageData();
 }
 

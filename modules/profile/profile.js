@@ -5,6 +5,7 @@ const COMPLETED_STATUS = "Completed";
 const ITEM_PAGE_SIZE = 6;
 const REVIEW_PAGE_SIZE = 100;
 const LOGIN_URL = "/modules/account/login.html";
+const BLOCKED_ACTION_MESSAGE = "Your account is blocked and cannot perform this action.";
 
 const pageStatus = document.getElementById("page-status");
 const profileContent = document.getElementById("profile-content");
@@ -47,6 +48,7 @@ const ratingOptions = ratingDropdown ? [...ratingDropdown.querySelectorAll(".rat
 
 let profileId = null;
 let viewer = null;
+let viewerRole = null;
 let viewerAuthError = null;
 let isProfileOwner = false;
 let reviews = [];
@@ -61,6 +63,22 @@ let activityTotalCount = 0;
 let activityRequestPage = 1;
 let activityLoading = false;
 let openingConversation = false;
+
+async function isBlockedAccount() {
+  if (viewerRole !== null) {
+    return viewerRole === "blocked";
+  }
+  if (!viewer?.id) return false;
+
+  const { data } = await supabaseClient
+    .from("user_profiles")
+    .select("role")
+    .eq("id", viewer.id)
+    .single();
+
+  viewerRole = String(data?.role ?? "").trim().toLowerCase();
+  return viewerRole === "blocked";
+}
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -265,6 +283,14 @@ async function openConversation(event) {
   try {
     let conversation = await findConversationWith(profileId);
     if (!conversation) {
+      if (await isBlockedAccount()) {
+        window.alert(BLOCKED_ACTION_MESSAGE);
+        messageLink.textContent = "Message";
+        messageLink.removeAttribute("aria-disabled");
+        openingConversation = false;
+        return;
+      }
+
       const { data, error } = await supabaseClient
         .from("chatrooms")
         .insert({
@@ -611,6 +637,11 @@ async function saveReview(event) {
   event.preventDefault();
   if (!viewer || !profileId || reviewLoadError || isProfileOwner) return;
 
+  if (await isBlockedAccount()) {
+    displayReviewFormMessage(BLOCKED_ACTION_MESSAGE, true);
+    return;
+  }
+
   const comment = reviewComment.value.trim();
   const starRating = Number(reviewRating.value);
   if (!comment || !Number.isInteger(starRating) || starRating < 1 || starRating > 5) {
@@ -669,6 +700,11 @@ async function saveReview(event) {
 async function deleteReview() {
   if (!viewer || !profileId || isProfileOwner) return;
 
+  if (await isBlockedAccount()) {
+    displayReviewFormMessage(BLOCKED_ACTION_MESSAGE, true);
+    return;
+  }
+
   const existing = ownReview();
   if (!existing) {
     displayReviewFormMessage("You do not have a review for this profile to delete.", true);
@@ -722,6 +758,15 @@ async function init() {
     viewerId: viewer?.id || null,
     authError: viewerAuthError ? errorText(viewerAuthError) : null,
   });
+
+  if (viewer?.id) {
+    const { data: viewerProfile } = await supabaseClient
+      .from("user_profiles")
+      .select("role")
+      .eq("id", viewer.id)
+      .single();
+    viewerRole = String(viewerProfile?.role ?? "").trim().toLowerCase();
+  }
 
   const requestedId = new URLSearchParams(window.location.search).get("id");
   profileId = requestedId || viewer?.id || null;

@@ -7,6 +7,7 @@ const RESET_PASSWORD_URL = "/modules/account/reset-password.html";
 const PUBLIC_PROFILE_URL = "/modules/profile/profile.html";
 const AVATAR_BUCKET = "avatars";
 const DELETE_CONFIRM_TIMEOUT_MS = 3000;
+const BLOCKED_ACTION_MESSAGE = "Your account is blocked and cannot perform this action.";
 
 const avatarImg = document.getElementById("settings-avatar");
 const avatarFileInput = document.getElementById("settings-avatar-file");
@@ -35,6 +36,24 @@ let pendingAvatarFile = null;
 let pendingAvatarPreviewUrl = "";
 let isDeleteArmed = false;
 let deleteResetTimer = null;
+
+async function isBlockedAccount() {
+  if (currentProfile?.role) {
+    return String(currentProfile.role).trim().toLowerCase() === "blocked";
+  }
+  if (!currentUser?.id) return false;
+
+  const { data } = await supabaseClient
+    .from("user_profiles")
+    .select("role")
+    .eq("id", currentUser.id)
+    .single();
+
+  if (data && currentProfile) {
+    currentProfile.role = data.role;
+  }
+  return String(data?.role ?? "").trim().toLowerCase() === "blocked";
+}
 
 function revokePendingPreview() {
   if (pendingAvatarPreviewUrl) {
@@ -379,6 +398,11 @@ saveBtn?.addEventListener("click", async () => {
   if (!currentUser) return;
   clearAllErrors();
 
+  if (await isBlockedAccount()) {
+    setError("settings-form-error", BLOCKED_ACTION_MESSAGE);
+    return;
+  }
+
   const newUsername = usernameInput.value.trim();
   const newLocation = locationSearchInput.value.trim();
 
@@ -473,6 +497,12 @@ signOutBtn?.addEventListener("click", async () => {
 
 deleteAccountBtn?.addEventListener("click", async () => {
   if (!currentUser) return;
+
+  if (await isBlockedAccount()) {
+    resetDeleteConfirmation();
+    setError("settings-form-error", BLOCKED_ACTION_MESSAGE);
+    return;
+  }
 
   if (!isDeleteArmed) {
     armDeleteConfirmation();

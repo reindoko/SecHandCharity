@@ -7,6 +7,7 @@ const ITEM_DETAILS_URL = "./item-details.html";
 const DEFAULT_THUMBNAIL = "/assets/images/icon-item-default.png";
 const DELETE_CONFIRM_TIMEOUT_MS = 3000;
 const ITEMS_PER_PAGE = 10;
+const BLOCKED_ACTION_MESSAGE = "Your account is blocked and cannot perform this action.";
 
 const STATUS_OPTIONS = [
   { value: "available", label: "Available" },
@@ -21,10 +22,27 @@ const pageErrorEl = document.getElementById("items-page-error");
 const filterButtons = document.querySelectorAll(".filter-pill");
 
 let currentUser = null;
+let currentUserRole = null;
 let userItems = [];
 let activeFilter = "all";
 let currentPage = 1;
 const armedDeleteIds = new Map();
+
+async function isBlockedAccount() {
+  if (currentUserRole !== null) {
+    return currentUserRole === "blocked";
+  }
+  if (!currentUser?.id) return false;
+
+  const { data } = await supabaseClient
+    .from("user_profiles")
+    .select("role")
+    .eq("id", currentUser.id)
+    .single();
+
+  currentUserRole = String(data?.role ?? "").trim().toLowerCase();
+  return currentUserRole === "blocked";
+}
 
 function setPageError(msg = "") {
   if (pageErrorEl) pageErrorEl.textContent = msg;
@@ -351,6 +369,11 @@ async function updateItemStatus(itemId, nextStatus) {
   if (!currentUser) return;
   setPageError("");
 
+  if (await isBlockedAccount()) {
+    setPageError(BLOCKED_ACTION_MESSAGE);
+    return;
+  }
+
   const normalized = normalizeStatus(nextStatus);
   const dbStatus = formatStatusForDb(normalized);
 
@@ -375,6 +398,12 @@ async function updateItemStatus(itemId, nextStatus) {
 async function deleteItem(itemId, buttonEl) {
   if (!currentUser) return;
   setPageError("");
+
+  if (await isBlockedAccount()) {
+    clearDeleteArm(itemId, buttonEl);
+    setPageError(BLOCKED_ACTION_MESSAGE);
+    return;
+  }
 
   clearDeleteArm(itemId);
   if (buttonEl) buttonEl.disabled = true;
@@ -448,6 +477,14 @@ async function initItemMenuPage() {
 
   currentUser = session.user;
   await ensureUserProfile(currentUser);
+
+  const { data: profile } = await supabaseClient
+    .from("user_profiles")
+    .select("role")
+    .eq("id", currentUser.id)
+    .single();
+  currentUserRole = String(profile?.role ?? "").trim().toLowerCase();
+
   await loadUserItems();
 }
 

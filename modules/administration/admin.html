@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="/assets/images/icon-preloved-square.png">
+  <title>Administration | Preloved</title>
+
+  <!-- Styling -->
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/sidebar.css">
+  <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="sidebar"></aside>
+    <main class="main-content">
+      <div class="admin-panel">
+        <div class="admin-header">
+          <h2 class="admin-title">Administration</h2>
+        </div>
+
+        <div class="admin-toolbar">
+          <div class="admin-search-wrap">
+            <span class="admin-search-icon" aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              id="admin-user-search"
+              class="admin-search-input"
+              placeholder="Search user..."
+              aria-label="Search user"
+            >
+          </div>
+
+          <div class="rating-dropdown" data-star-filter-dropdown>
+            <select id="admin-star-filter" class="rating-native-select" aria-label="Filter stars">
+              <option value="all">All ratings</option>
+              <option value="4">4 and under</option>
+              <option value="3">3 and under</option>
+              <option value="2">2 and under</option>
+              <option value="1">1 and under</option>
+            </select>
+
+            <button
+              type="button"
+              class="rating-trigger is-placeholder"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+            >
+              <span class="rating-trigger-label">All ratings</span>
+              <img class="rating-chevron" src="/assets/images/icon-dropdown-arrow.png" alt="" aria-hidden="true">
+            </button>
+
+            <ul class="rating-menu" role="listbox" hidden>
+              <li class="rating-option is-selected" role="option" data-value="all" aria-selected="true">
+                <span>All ratings</span>
+                <span class="rating-check" aria-hidden="true">✓</span>
+              </li>
+              <li class="rating-option" role="option" data-value="4" aria-selected="false">
+                <span>4 and under</span>
+                <span class="rating-check" aria-hidden="true">✓</span>
+              </li>
+              <li class="rating-option" role="option" data-value="3" aria-selected="false">
+                <span>3 and under</span>
+                <span class="rating-check" aria-hidden="true">✓</span>
+              </li>
+              <li class="rating-option" role="option" data-value="2" aria-selected="false">
+                <span>2 and under</span>
+                <span class="rating-check" aria-hidden="true">✓</span>
+              </li>
+              <li class="rating-option" role="option" data-value="1" aria-selected="false">
+                <span>1 and under</span>
+                <span class="rating-check" aria-hidden="true">✓</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="admin-status-bar">
+          <small class="field-error" id="admin-page-error"></small>
+        </div>
+
+        <section class="admin-section" aria-labelledby="admin-users-heading">
+          <h3 id="admin-users-heading" class="sr-only">Users</h3>
+          <div class="admin-section-box">
+            <div id="admin-users-list" class="admin-user-list">
+              <p class="admin-empty-state" id="admin-users-loading">Loading users...</p>
+            </div>
+            <nav id="admin-users-pagination" class="admin-pagination is-hidden" aria-label="Users pages"></nav>
+          </div>
+        </section>
+
+        <section class="admin-section admin-section--warned" aria-labelledby="previously-warned-heading">
+          <div class="admin-section-header">
+            <h3 id="previously-warned-heading" class="admin-section-title">Previously Warned users</h3>
+          </div>
+          <div class="admin-section-box">
+            <div id="warned-users-list" class="warned-users-grid">
+              <p class="admin-empty-state" id="warned-users-loading">Loading previously warned users...</p>
+            </div>
+            <nav id="warned-users-pagination" class="admin-pagination is-hidden" aria-label="Previously warned users pages"></nav>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Warning Popup Modal -->
+  <div id="warning-modal" class="admin-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="warning-modal-title" hidden>
+    <div class="admin-modal-card">
+      <h3 id="warning-modal-title" class="admin-modal-title">Send Warning</h3>
+      <p id="warning-modal-target" class="admin-modal-sub"></p>
+      <form id="warning-modal-form" class="admin-modal-form">
+        <textarea
+          id="warning-modal-input"
+          class="admin-modal-textarea"
+          placeholder="Write the warning message for this user..."
+          required
+        ></textarea>
+        <small class="field-error" id="warning-modal-error"></small>
+        <div class="admin-modal-actions">
+          <button type="button" id="warning-modal-cancel" class="admin-btn-secondary">Cancel</button>
+          <button type="submit" id="warning-modal-submit" class="admin-btn-primary">Send Warning</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script type="module" src="/assets/js/sidebar.js"></script>
+  <script type="module" src="/assets/js/script.js"></script>
+  <script type="module" src="./admin.js"></script>
+</body>
+</html>

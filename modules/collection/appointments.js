@@ -29,6 +29,7 @@ import { supabaseClient } from "/assets/js/supabase-client.js";
 // 这些状态的物品不会出现在“选择物品”列表里（例如还是草稿）
 // Items with these statuses are NOT offered in the item picker (e.g. still a draft)
 const EXCLUDED_ITEM_STATUSES = ["drafted"];
+const BLOCKED_ACTION_MESSAGE = "Your account is blocked and cannot perform this action.";
 
 const STATUS_LABEL = { pending: "Pending", accepted: "Accepted", completed: "Completed", cancelled: "Cancelled" };
 
@@ -52,12 +53,29 @@ const submitBtn = $("submitBtn");
 
 // ---------- 状态 / State ----------
 let me = null;               // 当前登录用户 / current user
+let myRole = null;           // 当前用户角色缓存 / cached user role
 let appts = [];              // 和我有关的所有预约（新→旧） / all appointments involving me (newest first)
 let view = "received";       // "received" = 别人向我预约；"sent" = 我向别人预约 / "received" = others booked me; "sent" = I booked others
 let selectedId = null;       // 右边正在查看的预约 id / appointment shown on the right
 let editingId = null;        // 正在编辑的预约 id（null = 新建） / appointment being edited (null = creating)
 let busy = false;            // 防止重复提交 / prevents double submits
 const profiles = new Map();  // 用户资料缓存 / user profile cache
+
+async function isBlockedAccount() {
+    if (myRole !== null) {
+        return myRole === "blocked";
+    }
+    if (!me?.id) return false;
+
+    const { data } = await supabaseClient
+        .from("user_profiles")
+        .select("role")
+        .eq("id", me.id)
+        .single();
+
+    myRole = String(data?.role ?? "").trim().toLowerCase();
+    return myRole === "blocked";
+}
 
 // ---------- 工具函数 / Helpers ----------
 
@@ -400,6 +418,9 @@ async function syncLinkedItemStatuses(a, apptStatus) {
 // Change status: accept / decline / complete / cancel
 async function changeStatus(a, status) {
     if (busy) return;
+    if (await isBlockedAccount()) {
+        return alert(BLOCKED_ACTION_MESSAGE);
+    }
     busy = true;
     const { data, error } = await supabaseClient
         .from("appointments")
@@ -522,6 +543,10 @@ apptForm.addEventListener("submit", async (e) => {
     if (busy) return;
     formError.hidden = true;
 
+    if (await isBlockedAccount()) {
+        return showErr(BLOCKED_ACTION_MESSAGE);
+    }
+
     const location = fLocation.value.trim();
     const date = fDate.value;
     const time = fTime.value;
@@ -615,6 +640,13 @@ async function init() {
     const { data: { user } } = await supabaseClient.auth.getUser();
     if (!user) { window.location.href = "/modules/account/login.html"; return; }
     me = user;
+
+    const { data: profile } = await supabaseClient
+        .from("user_profiles")
+        .select("role")
+        .eq("id", me.id)
+        .single();
+    myRole = String(profile?.role ?? "").trim().toLowerCase();
 
     await loadAppointments();
 

@@ -5,6 +5,7 @@ const LOGIN_URL = "/modules/account/login.html";
 const ITEM_DETAILS_URL = "/modules/item/item-details.html";
 const ALL_CATEGORY = "all";
 const ITEMS_PER_PAGE = 12;
+const BLOCKED_ACTION_MESSAGE = "Your account is blocked and cannot perform this action.";
 
 const DEFAULT_CATEGORIES = [
   "Clothing",
@@ -36,6 +37,7 @@ const categoryCheckboxes = document.getElementById("category-checkboxes");
 const itemCategoriesForm = document.getElementById("item-categories-form");
 
 let currentUser = null;
+let currentUserRole = null;
 // Each entry: { savedId, itemId, categoriesId: number[], title, itemType, condition, deliveryType, location, thumbnailUrl }
 let savedEntries = [];
 // Each entry: { id: number, name: string }
@@ -47,6 +49,22 @@ let activeCategory = ALL_CATEGORY;
 let currentPage = 1;
 let editingCategoryId = null;
 let editingItemId = null;
+
+async function isBlockedAccount() {
+  if (currentUserRole !== null) {
+    return currentUserRole === "blocked";
+  }
+  if (!currentUser?.id) return false;
+
+  const { data } = await supabaseClient
+    .from("user_profiles")
+    .select("role")
+    .eq("id", currentUser.id)
+    .single();
+
+  currentUserRole = String(data?.role ?? "").trim().toLowerCase();
+  return currentUserRole === "blocked";
+}
 
 function normalizeKey(value) {
   return String(value || "").trim().toLowerCase();
@@ -315,6 +333,11 @@ paginationEl?.addEventListener("click", (event) => {
 async function removeSavedItem(itemId) {
   if (!currentUser) return;
 
+  if (await isBlockedAccount()) {
+    showStatus(BLOCKED_ACTION_MESSAGE);
+    return;
+  }
+
   const { error } = await supabaseClient
     .from("saved_items")
     .delete()
@@ -349,6 +372,11 @@ function closeCategoryDialog() {
 
 async function deleteCategory(categoryId) {
   if (!currentUser) return;
+
+  if (await isBlockedAccount()) {
+    showStatus(BLOCKED_ACTION_MESSAGE);
+    return;
+  }
 
   const { error } = await supabaseClient
     .from("saved_categories")
@@ -443,6 +471,11 @@ function renderKeywords() {
     removeButton.setAttribute("aria-label", `Remove ${kwRow.keyword}`);
     removeButton.addEventListener("click", async () => {
       if (!currentUser) return;
+
+      if (await isBlockedAccount()) {
+        showStatus(BLOCKED_ACTION_MESSAGE);
+        return;
+      }
 
       const { error } = await supabaseClient
         .from("wishlist_keywords")
@@ -561,6 +594,11 @@ categoryForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!currentUser) return;
 
+  if (await isBlockedAccount()) {
+    showStatus(BLOCKED_ACTION_MESSAGE);
+    return;
+  }
+
   const name = categoryNameInput.value.trim();
   if (!name) return;
   const wasEditing = editingCategoryId !== null;
@@ -623,6 +661,11 @@ itemCategoriesForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!currentUser || editingItemId === null) return;
 
+  if (await isBlockedAccount()) {
+    showStatus(BLOCKED_ACTION_MESSAGE);
+    return;
+  }
+
   const entry = savedEntries.find((item) => item.itemId === editingItemId);
   if (!entry) return;
 
@@ -651,6 +694,11 @@ itemCategoriesForm.addEventListener("submit", async (event) => {
 document.getElementById("keyword-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!currentUser) return;
+
+  if (await isBlockedAccount()) {
+    showStatus(BLOCKED_ACTION_MESSAGE);
+    return;
+  }
 
   const input = document.getElementById("keyword-input");
   const keyword = input.value.trim();
@@ -694,6 +742,14 @@ async function initSavedPage() {
 
   currentUser = session.user;
   await ensureUserProfile(currentUser);
+
+  const { data: profile } = await supabaseClient
+    .from("user_profiles")
+    .select("role")
+    .eq("id", currentUser.id)
+    .single();
+  currentUserRole = String(profile?.role ?? "").trim().toLowerCase();
+
   await loadSavedPageData();
 }
 

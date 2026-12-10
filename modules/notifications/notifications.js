@@ -1,11 +1,12 @@
 // =====================================================================
 // Notifications Module — Backed by public.notifications (Supabase)
-// Types: "Message" | "Appointment" | "Wishlist"
+// Types: "Message" | "Appointment" | "Wishlist" | "Warning"
 // =====================================================================
 
 import { supabaseClient } from "/assets/js/supabase-client.js";
 
 const PAGE_SIZE = 10;
+const BLOCKED_ACTION_MESSAGE = "Your account is blocked and cannot perform this action.";
 
 const notifList = document.getElementById("notifList");
 const notifPagination = document.getElementById("notifPagination");
@@ -16,12 +17,14 @@ const ROUTES = {
     Message: (n) => (n.target_id ? `/modules/messaging/msg.html?chatroom=${encodeURIComponent(n.target_id)}` : "/modules/messaging/msg.html"),
     Appointment: (n) => (n.target_id ? `/modules/collection/appointments.html?id=${encodeURIComponent(n.target_id)}` : "/modules/collection/appointments.html"),
     Wishlist: (n) => (n.target_id ? `/modules/item/item-details.html?id=${encodeURIComponent(n.target_id)}` : "/modules/catalogue/catalogue.html"),
+    Warning: () => null,
 };
 
 const TYPE_META = {
     Message: { label: "Message", filterKey: "message", icon: "💬" },
     Appointment: { label: "Appointment", filterKey: "appointment", icon: "📅" },
     Wishlist: { label: "Wishlist", filterKey: "wishlist", icon: "🔖" },
+    Warning: { label: "Warning", filterKey: "warning", icon: "⚠️" },
 };
 
 let notifications = [];
@@ -29,6 +32,23 @@ let activeFilter = "all";
 let currentPage = 1;
 let isLoading = true;
 let activeUserId = null;
+let currentUserRole = null;
+
+async function isBlockedAccount() {
+    if (currentUserRole !== null) {
+        return currentUserRole === "blocked";
+    }
+    if (!activeUserId) return false;
+
+    const { data } = await supabaseClient
+        .from("user_profiles")
+        .select("role")
+        .eq("id", activeUserId)
+        .single();
+
+    currentUserRole = String(data?.role ?? "").trim().toLowerCase();
+    return currentUserRole === "blocked";
+}
 
 const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -163,6 +183,7 @@ async function syncAndLoadNotifications() {
     const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
     if (sessionError || !session?.user) {
         activeUserId = null;
+        currentUserRole = null;
         notifications = [];
         isLoading = false;
         notifList.innerHTML = `<div class="notif-empty">Please sign in to view your notifications.</div>`;
@@ -171,6 +192,13 @@ async function syncAndLoadNotifications() {
     }
 
     activeUserId = session.user.id;
+
+    const { data: profile } = await supabaseClient
+        .from("user_profiles")
+        .select("role")
+        .eq("id", activeUserId)
+        .single();
+    currentUserRole = String(profile?.role ?? "").trim().toLowerCase();
 
     const { error: rpcError } = await supabaseClient.rpc("sync_unread_messages_notification");
     if (rpcError) {
@@ -183,6 +211,11 @@ async function syncAndLoadNotifications() {
 async function markAsRead(id) {
     const item = notifications.find((n) => String(n.id) === String(id));
     if (!item || item.is_read || !activeUserId) return;
+
+    if (await isBlockedAccount()) {
+        alert(BLOCKED_ACTION_MESSAGE);
+        return;
+    }
 
     const { error } = await supabaseClient
         .from("notifications")
@@ -206,9 +239,9 @@ async function handleNotificationClick(id) {
 
     await markAsRead(id);
 
-    const buildUrl = ROUTES[item.type];
-    if (buildUrl) {
-        window.location.href = buildUrl(item);
+    const url = ROUTES[item.type]?.(item);
+    if (url) {
+        window.location.href = url;
     }
 }
 
@@ -262,6 +295,11 @@ filterButtons.forEach((btn) => {
 
 markAllReadBtn.addEventListener("click", async () => {
     if (!activeUserId) return;
+
+    if (await isBlockedAccount()) {
+        alert(BLOCKED_ACTION_MESSAGE);
+        return;
+    }
 
     const { error } = await supabaseClient
         .from("notifications")

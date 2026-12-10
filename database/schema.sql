@@ -158,4 +158,16 @@ CREATE TABLE public.contact_remarks (
   CONSTRAINT contact_remarks_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.user_profiles(id),
   CONSTRAINT contact_remarks_target_id_fkey FOREIGN KEY (target_id) REFERENCES public.user_profiles(id)
 );
+CREATE TABLE public.notifications (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  user_id uuid NOT NULL,
+  type character varying NOT NULL,
+  title character varying NOT NULL,
+  body character varying NOT NULL,
+  target_id bigint,
+  is_read boolean NOT NULL DEFAULT false,
+  CONSTRAINT notifications_pkey PRIMARY KEY (id),
+  CONSTRAINT notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.user_profiles(id)
+);
 */

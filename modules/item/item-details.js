@@ -5,6 +5,7 @@ const PROFILE_PAGE_URL = "/modules/profile/profile.html";
 const MESSAGING_PAGE_URL = "/modules/messaging/msg.html";
 const CART_PAGE_URL = "/modules/cart/cart.html";
 const MAX_PREVIEW_REVIEWS = 3;
+const BLOCKED_ACTION_MESSAGE = "Your account is blocked and cannot perform this action.";
 
 const returnBtnEl = document.getElementById("return-btn");
 const feedbackEl = document.getElementById("details-feedback");
@@ -46,12 +47,29 @@ const params = new URLSearchParams(window.location.search);
 const itemId = params.get("id")?.trim() || "";
 
 let currentUser = null;
+let currentUserRole = null;
 let loadedItem = null;
 let isOpeningChat = false;
 let isInCart = false;
 let isFavourited = false;
 let isUpdatingCart = false;
 let isUpdatingFavourite = false;
+
+async function isBlockedAccount() {
+  if (currentUserRole !== null) {
+    return currentUserRole === "blocked";
+  }
+  if (!currentUser?.id) return false;
+
+  const { data } = await supabaseClient
+    .from("user_profiles")
+    .select("role")
+    .eq("id", currentUser.id)
+    .single();
+
+  currentUserRole = String(data?.role ?? "").trim().toLowerCase();
+  return currentUserRole === "blocked";
+}
 
 function setFeedback(message = "", isError = false) {
   if (!feedbackEl) return;
@@ -387,6 +405,11 @@ async function handleCartButtonClick() {
     return;
   }
 
+  if (await isBlockedAccount()) {
+    setFeedback(BLOCKED_ACTION_MESSAGE, true);
+    return;
+  }
+
   isUpdatingCart = true;
   if (addToCartBtnEl) addToCartBtnEl.disabled = true;
   setFeedback("");
@@ -419,6 +442,11 @@ async function handleFavouriteButtonClick() {
 
   if (!currentUser) {
     window.location.href = LOGIN_PAGE_URL;
+    return;
+  }
+
+  if (await isBlockedAccount()) {
+    setFeedback(BLOCKED_ACTION_MESSAGE, true);
     return;
   }
 
@@ -478,6 +506,11 @@ async function ensureChatroomAndOpen(donorId) {
     return;
   }
 
+  if (await isBlockedAccount()) {
+    setFeedback(BLOCKED_ACTION_MESSAGE, true);
+    return;
+  }
+
   isOpeningChat = true;
   if (messageDonorBtnEl) messageDonorBtnEl.disabled = true;
   setFeedback("");
@@ -529,6 +562,15 @@ async function initItemDetailsPage() {
 
   const { data: { session } } = await supabaseClient.auth.getSession();
   currentUser = session?.user || null;
+
+  if (currentUser?.id) {
+    const { data: profile } = await supabaseClient
+      .from("user_profiles")
+      .select("role")
+      .eq("id", currentUser.id)
+      .single();
+    currentUserRole = String(profile?.role ?? "").trim().toLowerCase();
+  }
 
   if (!itemId) {
     if (titleEl) titleEl.textContent = "Item not found";

@@ -241,3 +241,97 @@
   min-width: 0;
   padding: 24px;
 }
+
+/* Blocked Account Modal */
+.blocked-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--black, #000000) 56%, transparent);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.blocked-modal-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 26px 24px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: var(--white);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--black, #000000) 22%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+
+.blocked-modal-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--dark-red);
+}
+
+.blocked-modal-text {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--dark-grey);
+}
+
+.blocked-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.blocked-modal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 112px;
+  min-height: 40px;
+  padding: 9px 20px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.blocked-modal-btn--signout {
+  border: 1px solid var(--button-border-dark-green);
+  background: var(--white);
+  color: var(--header-text-green);
+}
+
+.blocked-modal-btn--signout:hover:not(:disabled) {
+  background: var(--accent-light-green);
+  border-color: var(--full-button-normal-green);
+  color: var(--dark-grey);
+}
+
+.blocked-modal-btn--signout:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.blocked-modal-btn--appeal {
+  border: 1px solid var(--full-button-normal-green);
+  background: var(--full-button-normal-green);
+  color: var(--white);
+}
+
+.blocked-modal-btn--appeal:hover {
+  background: var(--full-button-hover-dark-green);
+  border-color: var(--full-button-hover-dark-green);
+}
