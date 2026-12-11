@@ -20,9 +20,8 @@ const warningInputEl = document.getElementById("warning-modal-input");
 const warningErrorEl = document.getElementById("warning-modal-error");
 const warningCancelEl = document.getElementById("warning-modal-cancel");
 const warningSubmitEl = document.getElementById("warning-modal-submit");
-const warningActionsEl = warningModalEl?.querySelector(".admin-modal-actions");
 
-let warningDeleteEl = null;
+let warningHistoryListEl = null;
 let allUsers = [];
 let usersPage = 1;
 let warnedPage = 1;
@@ -30,31 +29,6 @@ let pendingWarningUser = null;
 
 function adminProfileHref(userId) {
   return `/modules/profile/profile.html?id=${encodeURIComponent(userId)}&from=admin`;
-}
-
-function ensureWarningDeleteButton() {
-  if (!warningActionsEl) return null;
-  if (warningDeleteEl) return warningDeleteEl;
-
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.id = "warning-modal-delete";
-  btn.className = "admin-modal-delete-btn";
-  btn.title = "Remove warning";
-  btn.setAttribute("aria-label", "Remove warning");
-  btn.innerHTML = `
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <polyline points="3 6 5 6 21 6"></polyline>
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-      <path d="M10 11v6"></path>
-      <path d="M14 11v6"></path>
-      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-    </svg>
-  `;
-  btn.addEventListener("click", handleDeleteWarning);
-  warningActionsEl.prepend(btn);
-  warningDeleteEl = btn;
-  return btn;
 }
 
 function escapeHtml(value) {
@@ -79,6 +53,116 @@ function setPageError(message) {
 
 function isUserBlocked(user) {
   return String(user?.role ?? "").toLowerCase() === "blocked";
+}
+
+function formatWarnDate(value) {
+  if (!value) return "Date unavailable";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function compareWarningsChronologically(a, b) {
+  const timeA = a?.created_at ? new Date(a.created_at).getTime() : 0;
+  const timeB = b?.created_at ? new Date(b.created_at).getTime() : 0;
+  if (Number.isFinite(timeA) && Number.isFinite(timeB) && timeA !== timeB) {
+    return timeA - timeB;
+  }
+  return String(a?.id ?? "").localeCompare(String(b?.id ?? ""));
+}
+
+function ensureWarningModalLayout() {
+  if (!warningModalEl || !warningFormEl) return null;
+
+  const modalCard = warningModalEl.querySelector(".admin-modal-card");
+  if (!modalCard) return null;
+
+  let composerEl = modalCard.querySelector(".admin-modal-composer");
+  let asideEl = modalCard.querySelector(".admin-modal-history");
+
+  if (!composerEl || !asideEl) {
+    composerEl = document.createElement("div");
+    composerEl.className = "admin-modal-composer";
+
+    const childrenToMove = Array.from(modalCard.children);
+    childrenToMove.forEach((el) => composerEl.appendChild(el));
+
+    asideEl = document.createElement("aside");
+    asideEl.className = "admin-modal-history";
+    asideEl.setAttribute("aria-label", "Previous warnings");
+    asideEl.innerHTML = `
+      <div class="admin-modal-history-header">
+        <h4 class="admin-modal-history-title">Previous Warnings</h4>
+        <span id="warning-history-count" class="admin-modal-history-count">0 warns</span>
+      </div>
+      <div id="warning-history-list" class="admin-modal-history-list"></div>
+    `;
+
+    modalCard.innerHTML = "";
+    modalCard.appendChild(composerEl);
+    modalCard.appendChild(asideEl);
+  }
+
+  warningHistoryListEl = modalCard.querySelector("#warning-history-list");
+  return warningHistoryListEl;
+}
+
+function renderWarningHistory(user) {
+  const listEl = ensureWarningModalLayout();
+  const countEl = warningModalEl?.querySelector("#warning-history-count");
+  const warnings = Array.isArray(user?.warnings)
+    ? [...user.warnings].sort(compareWarningsChronologically)
+    : [];
+
+  if (countEl) {
+    countEl.textContent = `${warnings.length} ${warnings.length === 1 ? "warn" : "warns"}`;
+  }
+  if (!listEl) return;
+
+  if (warnings.length === 0) {
+    listEl.innerHTML = `<p class="admin-modal-history-empty">No previous warnings for this user.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = warnings
+    .map((w, idx) => {
+      const warnNum = idx + 1;
+      const safeId = escapeHtml(w.id);
+      return `
+        <article class="admin-warning-history-item" data-warning-id="${safeId}">
+          <div class="admin-warning-history-meta">
+            <span class="admin-warning-badge">Warn #${warnNum}</span>
+            <div class="admin-warning-meta-right">
+              <time class="admin-warning-date">${escapeHtml(formatWarnDate(w.created_at))}</time>
+              <button
+                type="button"
+                class="admin-warning-delete-btn"
+                data-action="delete-warning"
+                data-warning-id="${safeId}"
+                title="Delete Warn #${warnNum}"
+                aria-label="Delete Warn #${warnNum}"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  <path d="M10 11v6"></path>
+                  <path d="M14 11v6"></path>
+                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <p class="admin-warning-body">${escapeHtml(w.body ?? "")}</p>
+        </article>
+      `;
+    })
+    .join("");
 }
 
 function renderAvatarHtml(user, extraClass = "") {
@@ -117,7 +201,8 @@ function renderStarsHtml(avgRating) {
 
 function renderModerationButtonsHtml(user) {
   const blocked = isUserBlocked(user);
-  const hasWarning = Boolean(user.warningId);
+  const count = Number(user.warningCount) || 0;
+  const labelText = `${count} ${count === 1 ? "warn" : "warns"}`;
   const safeId = escapeHtml(user.id);
   const safeName = escapeHtml(user.username);
 
@@ -127,10 +212,10 @@ function renderModerationButtonsHtml(user) {
       class="admin-warn-pill"
       data-action="warn"
       data-user-id="${safeId}"
-      title="${hasWarning ? "Edit existing warning" : "Send a warning"}"
+      title="View warning history and send a warning (${labelText})"
     >
       <span>⚠</span>
-      <span>${hasWarning ? "Edit Warn" : "Warn"}</span>
+      <span>${escapeHtml(labelText)}</span>
     </button>
     <button
       type="button"
@@ -237,7 +322,7 @@ function renderUsersSection() {
 
 function renderWarnedSection() {
   if (!warnedListEl) return;
-  const warnedUsers = allUsers.filter((u) => Boolean(u.warningId) || isUserBlocked(u));
+  const warnedUsers = allUsers.filter((u) => (Number(u.warningCount) || 0) > 0 || isUserBlocked(u));
 
   const totalPages = Math.max(1, Math.ceil(warnedUsers.length / WARNED_PAGE_SIZE));
   warnedPage = Math.min(Math.max(1, warnedPage), totalPages);
@@ -279,30 +364,26 @@ function renderWarnedSection() {
 
 function openWarningModal(user) {
   pendingWarningUser = user;
-  const isEditing = Boolean(user.warningId);
-  const delBtn = ensureWarningDeleteButton();
+  ensureWarningModalLayout();
 
-  if (delBtn) {
-    delBtn.hidden = !isEditing;
-    delBtn.disabled = false;
-  }
   if (warningModalTitleEl) {
-    warningModalTitleEl.textContent = isEditing ? "Edit Warning" : "Send Warning";
+    warningModalTitleEl.textContent = "Send Warning";
   }
   if (warningTargetEl) {
-    warningTargetEl.textContent = isEditing
-      ? `Editing warning for ${user.username}`
-      : `Sending warning to ${user.username}`;
+    warningTargetEl.textContent = `Sending warning to ${user.username}`;
   }
   if (warningSubmitEl) {
-    warningSubmitEl.textContent = isEditing ? "Save Warning" : "Send Warning";
+    warningSubmitEl.textContent = "Send Warning";
+    warningSubmitEl.disabled = false;
   }
   if (warningInputEl) {
-    warningInputEl.value = isEditing ? (user.warningBody || "") : "";
+    warningInputEl.value = "";
   }
   if (warningErrorEl) {
     warningErrorEl.textContent = "";
   }
+  renderWarningHistory(user);
+
   if (warningModalEl) {
     warningModalEl.hidden = false;
     warningInputEl?.focus();
@@ -319,34 +400,31 @@ function closeWarningModal() {
   }
 }
 
-async function handleDeleteWarning() {
-  if (!pendingWarningUser?.warningId) return;
+async function handleDeleteWarningItem(warningId, buttonEl) {
+  if (!pendingWarningUser || !warningId) return;
 
-  const delBtn = ensureWarningDeleteButton();
-  if (delBtn) delBtn.disabled = true;
-  if (warningSubmitEl) warningSubmitEl.disabled = true;
-  if (warningCancelEl) warningCancelEl.disabled = true;
+  if (buttonEl) buttonEl.disabled = true;
   if (warningErrorEl) warningErrorEl.textContent = "";
 
   const { error } = await supabaseClient
     .from("notifications")
     .delete()
-    .eq("id", pendingWarningUser.warningId);
-
-  if (delBtn) delBtn.disabled = false;
-  if (warningSubmitEl) warningSubmitEl.disabled = false;
-  if (warningCancelEl) warningCancelEl.disabled = false;
+    .eq("id", warningId);
 
   if (error) {
-    console.error("Failed to remove warning:", error);
-    if (warningErrorEl) warningErrorEl.textContent = error.message || "Failed to remove warning.";
+    console.error("Failed to delete warning:", error);
+    if (buttonEl) buttonEl.disabled = false;
+    if (warningErrorEl) warningErrorEl.textContent = error.message || "Failed to delete warning.";
     return;
   }
 
-  pendingWarningUser.warningId = null;
-  pendingWarningUser.warningBody = "";
+  pendingWarningUser.warnings = (pendingWarningUser.warnings ?? []).filter(
+    (w) => String(w.id) !== String(warningId)
+  );
+  pendingWarningUser.warnings.sort(compareWarningsChronologically);
+  pendingWarningUser.warningCount = pendingWarningUser.warnings.length;
 
-  closeWarningModal();
+  renderWarningHistory(pendingWarningUser);
   renderUsersSection();
   renderWarnedSection();
 }
@@ -364,50 +442,41 @@ async function handleSaveWarning(e) {
   if (warningSubmitEl) warningSubmitEl.disabled = true;
   if (warningErrorEl) warningErrorEl.textContent = "";
 
-  if (pendingWarningUser.warningId) {
-    const { error } = await supabaseClient
-      .from("notifications")
-      .update({
-        body: text,
-        is_read: false,
-      })
-      .eq("id", pendingWarningUser.warningId);
+  const { data, error } = await supabaseClient
+    .from("notifications")
+    .insert({
+      user_id: pendingWarningUser.id,
+      type: "Warning",
+      title: "Account Warning",
+      body: text,
+      is_read: false,
+    })
+    .select("id, user_id, title, body, created_at")
+    .single();
 
-    if (warningSubmitEl) warningSubmitEl.disabled = false;
+  if (warningSubmitEl) warningSubmitEl.disabled = false;
 
-    if (error) {
-      console.error("Failed to update warning:", error);
-      if (warningErrorEl) warningErrorEl.textContent = error.message || "Failed to update warning.";
-      return;
-    }
-
-    pendingWarningUser.warningBody = text;
-  } else {
-    const { data, error } = await supabaseClient
-      .from("notifications")
-      .insert({
-        user_id: pendingWarningUser.id,
-        type: "Warning",
-        title: "Account Warning",
-        body: text,
-        is_read: false,
-      })
-      .select("id")
-      .single();
-
-    if (warningSubmitEl) warningSubmitEl.disabled = false;
-
-    if (error) {
-      console.error("Failed to send warning:", error);
-      if (warningErrorEl) warningErrorEl.textContent = error.message || "Failed to send warning.";
-      return;
-    }
-
-    pendingWarningUser.warningId = data?.id ?? true;
-    pendingWarningUser.warningBody = text;
+  if (error) {
+    console.error("Failed to send warning:", error);
+    if (warningErrorEl) warningErrorEl.textContent = error.message || "Failed to send warning.";
+    return;
   }
 
-  closeWarningModal();
+  if (!Array.isArray(pendingWarningUser.warnings)) {
+    pendingWarningUser.warnings = [];
+  }
+  pendingWarningUser.warnings.push({
+    id: data?.id ?? crypto.randomUUID?.() ?? String(Date.now()),
+    body: data?.body ?? text,
+    created_at: data?.created_at ?? new Date().toISOString(),
+  });
+  pendingWarningUser.warnings.sort(compareWarningsChronologically);
+  pendingWarningUser.warningCount = pendingWarningUser.warnings.length;
+
+  if (warningInputEl) {
+    warningInputEl.value = "";
+  }
+  renderWarningHistory(pendingWarningUser);
   renderUsersSection();
   renderWarnedSection();
 }
@@ -531,7 +600,7 @@ async function loadAdminData() {
       .from("notifications")
       .select("id, user_id, title, body, created_at")
       .eq("type", "Warning")
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: true }),
   ]);
 
   if (profilesRes.error || reviewsRes.error || warningsRes.error) {
@@ -552,21 +621,26 @@ async function loadAdminData() {
     ratingStats.set(r.reviewed_user_id, entry);
   }
 
-  const latestWarningByUser = new Map();
+  const warningsByUser = new Map();
   for (const w of warningsRes.data ?? []) {
-    if (!latestWarningByUser.has(w.user_id)) {
-      latestWarningByUser.set(w.user_id, {
-        id: w.id,
-        body: w.body ?? "",
-      });
-    }
+    const list = warningsByUser.get(w.user_id) ?? [];
+    list.push({
+      id: w.id,
+      body: w.body ?? "",
+      created_at: w.created_at ?? null,
+    });
+    warningsByUser.set(w.user_id, list);
+  }
+
+  for (const list of warningsByUser.values()) {
+    list.sort(compareWarningsChronologically);
   }
 
   allUsers = (profilesRes.data ?? [])
     .filter((p) => String(p.id) !== String(currentUser.id))
     .map((p) => {
       const stats = ratingStats.get(p.id) ?? { sum: 0, count: 0 };
-      const warn = latestWarningByUser.get(p.id) ?? null;
+      const userWarnings = warningsByUser.get(p.id) ?? [];
       return {
         id: p.id,
         username: p.username || "User",
@@ -574,8 +648,8 @@ async function loadAdminData() {
         role: p.role || "user",
         avgRating: stats.count > 0 ? stats.sum / stats.count : 0,
         reviewCount: stats.count,
-        warningId: warn?.id ?? null,
-        warningBody: warn?.body ?? "",
+        warnings: userWarnings,
+        warningCount: userWarnings.length,
       };
     });
 
@@ -600,6 +674,13 @@ function handleModerationClick(e) {
 usersListEl?.addEventListener("click", handleModerationClick);
 warnedListEl?.addEventListener("click", handleModerationClick);
 
+warningModalEl?.addEventListener("click", (e) => {
+  const deleteBtn = e.target.closest('[data-action="delete-warning"]');
+  if (deleteBtn) {
+    handleDeleteWarningItem(deleteBtn.dataset.warningId, deleteBtn);
+  }
+});
+
 searchInputEl?.addEventListener("input", () => {
   usersPage = 1;
   renderUsersSection();
@@ -613,9 +694,6 @@ warningInputEl?.addEventListener("keydown", (e) => {
 });
 
 warningCancelEl?.addEventListener("click", closeWarningModal);
-warningModalEl?.addEventListener("click", (e) => {
-  if (e.target === warningModalEl) closeWarningModal();
-});
 warningFormEl?.addEventListener("submit", handleSaveWarning);
 
 initStarDropdown();
