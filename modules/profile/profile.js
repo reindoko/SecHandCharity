@@ -28,6 +28,7 @@ const activityPagination = document.getElementById("activity-pagination");
 const activityPageIndicator = document.getElementById("activity-page-indicator");
 const activityPrevious = document.getElementById("activity-previous");
 const activityNext = document.getElementById("activity-next");
+const reviewsHeading = document.getElementById("reviews-heading");
 const reviewsError = document.getElementById("reviews-error");
 const reviewAuthPrompt = document.getElementById("review-auth-prompt");
 const reviewList = document.getElementById("review-list");
@@ -47,6 +48,7 @@ const ratingMenu = ratingDropdown?.querySelector(".rating-menu");
 const ratingOptions = ratingDropdown ? [...ratingDropdown.querySelectorAll(".rating-option")] : [];
 
 let profileId = null;
+let isSentReviewsMode = false;
 let viewer = null;
 let viewerRole = null;
 let viewerAuthError = null;
@@ -255,6 +257,9 @@ function renderProfile(profile) {
   accountAge.textContent = formatAccountAge(profile.created_at);
   messageLink.href = `/modules/messaging/msg.html?user=${encodeURIComponent(profile.id)}`;
   messageLink.hidden = !shouldShowMessage;
+  if (reviewsHeading) {
+    reviewsHeading.textContent = isSentReviewsMode ? "Their Reviews" : "Reviews";
+  }
   document.title = `${name} | Public Profile`;
 }
 
@@ -379,10 +384,30 @@ function renderReviews() {
   updateRatingSummary();
 
   if (!reviews.length) {
-    reviewList.innerHTML = '<p class="section-empty">No publicly visible reviews yet.</p>';
+    reviewList.innerHTML = isSentReviewsMode
+      ? '<p class="section-empty">No sent reviews found for this user.</p>'
+      : '<p class="section-empty">No publicly visible reviews yet.</p>';
   } else {
     reviewList.innerHTML = reviews.map((review) => {
       const rating = Math.min(5, Math.max(1, Math.round(Number(review.star_rating) || 1)));
+      if (isSentReviewsMode) {
+        const targetId = typeof review.reviewed_user_id === "string" ? review.reviewed_user_id.trim() : "";
+        const targetLabel = review.reviewed?.username || "Community member";
+        const targetMarkup = targetId
+          ? `<a class="review-author-link" href="/modules/profile/profile.html?id=${encodeURIComponent(targetId)}&from=admin">To: ${escapeHTML(targetLabel)}</a>`
+          : `To: ${escapeHTML(targetLabel)}`;
+        return `<article class="review-card">
+          <div class="review-card-heading">
+            <div>
+              <div class="review-author">${targetMarkup}</div>
+              <div class="review-date">${escapeHTML(formatDate(review.created_at))}</div>
+            </div>
+            <span class="review-rating" aria-label="${rating} out of 5 stars">${"★".repeat(rating)}${"☆".repeat(5 - rating)}</span>
+          </div>
+          <p class="review-comment">${escapeHTML(review.comment)}</p>
+        </article>`;
+      }
+
       const isOwner = Boolean(
         viewer && !isProfileOwner && review.reviewer_id === viewer.id
       );
@@ -404,7 +429,7 @@ function renderReviews() {
     }).join("");
   }
 
-  if (isProfileOwner) {
+  if (isSentReviewsMode || isProfileOwner) {
     reviewForm.hidden = true;
     reviewAuthPrompt.hidden = true;
     return;
@@ -483,12 +508,20 @@ async function loadReviews() {
     let data;
     let error;
     try {
-      const result = await supabaseClient
-        .from("reviews")
-        .select("id, reviewed_user_id, reviewer_id, star_rating, comment, created_at, reviewer:user_profiles!reviews_reviewer_id_fkey(username, avatar_url)")
-        .eq("reviewed_user_id", profileId)
-        .order("created_at", { ascending: false })
-        .range(offset, offset + REVIEW_PAGE_SIZE - 1);
+      const query = isSentReviewsMode
+        ? supabaseClient
+            .from("reviews")
+            .select("id, reviewed_user_id, reviewer_id, star_rating, comment, created_at, reviewed:user_profiles!reviews_reviewed_user_id_fkey(username, avatar_url)")
+            .eq("reviewer_id", profileId)
+            .order("created_at", { ascending: false })
+            .range(offset, offset + REVIEW_PAGE_SIZE - 1)
+        : supabaseClient
+            .from("reviews")
+            .select("id, reviewed_user_id, reviewer_id, star_rating, comment, created_at, reviewer:user_profiles!reviews_reviewer_id_fkey(username, avatar_url)")
+            .eq("reviewed_user_id", profileId)
+            .order("created_at", { ascending: false })
+            .range(offset, offset + REVIEW_PAGE_SIZE - 1);
+      const result = await query;
       data = result.data;
       error = result.error;
     } catch (requestError) {
@@ -635,7 +668,7 @@ function displayReviewFormMessage(message, isError = false) {
 
 async function saveReview(event) {
   event.preventDefault();
-  if (!viewer || !profileId || reviewLoadError || isProfileOwner) return;
+  if (!viewer || !profileId || reviewLoadError || isProfileOwner || isSentReviewsMode) return;
 
   if (await isBlockedAccount()) {
     displayReviewFormMessage(BLOCKED_ACTION_MESSAGE, true);
@@ -698,7 +731,7 @@ async function saveReview(event) {
 }
 
 async function deleteReview() {
-  if (!viewer || !profileId || isProfileOwner) return;
+  if (!viewer || !profileId || isProfileOwner || isSentReviewsMode) return;
 
   if (await isBlockedAccount()) {
     displayReviewFormMessage(BLOCKED_ACTION_MESSAGE, true);
@@ -740,6 +773,9 @@ async function deleteReview() {
 async function init() {
   initRatingDropdown();
 
+  const searchParams = new URLSearchParams(window.location.search);
+  isSentReviewsMode = searchParams.get("from") === "admin" || searchParams.get("view") === "sent";
+
   console.debug("[Public Profile] Waiting for Supabase auth session.");
   try {
     const { data: { session }, error } = await supabaseClient.auth.getSession();
@@ -768,7 +804,7 @@ async function init() {
     viewerRole = String(viewerProfile?.role ?? "").trim().toLowerCase();
   }
 
-  const requestedId = new URLSearchParams(window.location.search).get("id");
+  const requestedId = searchParams.get("id");
   profileId = requestedId || viewer?.id || null;
   console.debug("[Public Profile] Profile ID selected", {
     requestedId: requestedId || null,

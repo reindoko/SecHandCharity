@@ -28,6 +28,10 @@ let usersPage = 1;
 let warnedPage = 1;
 let pendingWarningUser = null;
 
+function adminProfileHref(userId) {
+  return `/modules/profile/profile.html?id=${encodeURIComponent(userId)}&from=admin`;
+}
+
 function ensureWarningDeleteButton() {
   if (!warningActionsEl) return null;
   if (warningDeleteEl) return warningDeleteEl;
@@ -173,7 +177,7 @@ function renderUsersSection() {
 
   usersListEl.innerHTML = pageItems
     .map((user) => {
-      const profileHref = `/modules/profile/profile.html?id=${encodeURIComponent(user.id)}`;
+      const profileHref = adminProfileHref(user.id);
       const ratingText = user.reviewCount > 0 ? user.avgRating.toFixed(1) : "0.0";
       const blocked = isUserBlocked(user);
       const hasWarning = Boolean(user.warningId);
@@ -239,7 +243,7 @@ function renderWarnedSection() {
 
   warnedListEl.innerHTML = pageItems
     .map((user) => {
-      const profileHref = `/modules/profile/profile.html?id=${encodeURIComponent(user.id)}`;
+      const profileHref = adminProfileHref(user.id);
       const blocked = isUserBlocked(user);
       return `
         <div class="warned-user-card ${blocked ? "is-blocked" : ""}">
