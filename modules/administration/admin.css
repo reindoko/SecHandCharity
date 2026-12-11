@@ -457,6 +457,7 @@
 .warned-user-card {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 10px;
   padding: 8px 14px;
   border-radius: 999px;
@@ -487,6 +488,12 @@
   filter: grayscale(85%);
 }
 
+.warned-user-card > a {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
 .warned-user-card .admin-user-avatar {
   width: 36px;
   height: 36px;
@@ -494,7 +501,7 @@
 }
 
 .warned-user-name {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   font-size: 0.9rem;
   font-weight: 700;
@@ -507,6 +514,30 @@
 
 .warned-user-name:hover {
   text-decoration: underline;
+}
+
+.warned-user-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.warned-user-actions .admin-warn-pill {
+  padding: 5px 10px;
+  gap: 4px;
+  font-size: 0.78rem;
+}
+
+.warned-user-actions .admin-action-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.warned-user-actions .admin-action-icon {
+  width: 15px;
+  height: 15px;
 }
 
 .admin-empty-state {
@@ -652,6 +683,7 @@
 #warning-modal .admin-modal-actions {
   display: flex !important;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
   margin-top: 8px;
   flex-shrink: 0;

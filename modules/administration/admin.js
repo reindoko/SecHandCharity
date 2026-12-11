@@ -115,6 +115,36 @@ function renderStarsHtml(avgRating) {
   }).join("");
 }
 
+function renderModerationButtonsHtml(user) {
+  const blocked = isUserBlocked(user);
+  const hasWarning = Boolean(user.warningId);
+  const safeId = escapeHtml(user.id);
+  const safeName = escapeHtml(user.username);
+
+  return `
+    <button
+      type="button"
+      class="admin-warn-pill"
+      data-action="warn"
+      data-user-id="${safeId}"
+      title="${hasWarning ? "Edit existing warning" : "Send a warning"}"
+    >
+      <span>⚠</span>
+      <span>${hasWarning ? "Edit Warn" : "Warn"}</span>
+    </button>
+    <button
+      type="button"
+      class="admin-action-btn ${blocked ? "is-unblock" : ""}"
+      data-action="block"
+      data-user-id="${safeId}"
+      title="${blocked ? "Unblock user" : "Block user"}"
+      aria-label="${blocked ? `Unblock ${safeName}` : `Block ${safeName}`}"
+    >
+      <img src="/assets/images/icon-ban-circle.png" alt="" class="admin-action-icon" aria-hidden="true">
+    </button>
+  `;
+}
+
 function getFilteredUsers() {
   const query = (searchInputEl?.value ?? "").trim().toLowerCase();
   const maxStars = starSelectEl?.value ?? "all";
@@ -180,7 +210,6 @@ function renderUsersSection() {
       const profileHref = adminProfileHref(user.id);
       const ratingText = user.reviewCount > 0 ? user.avgRating.toFixed(1) : "0.0";
       const blocked = isUserBlocked(user);
-      const hasWarning = Boolean(user.warningId);
 
       return `
         <article class="admin-user-row ${blocked ? "is-blocked" : ""}" data-user-id="${escapeHtml(user.id)}">
@@ -193,26 +222,7 @@ function renderUsersSection() {
             <span class="admin-rating-stars">${renderStarsHtml(user.avgRating)}</span>
             <span class="admin-rating-count">(${user.reviewCount})</span>
           </div>
-          <button
-            type="button"
-            class="admin-warn-pill"
-            data-action="warn"
-            data-user-id="${escapeHtml(user.id)}"
-            title="${hasWarning ? "Edit existing warning" : "Send a warning"}"
-          >
-            <span>⚠</span>
-            <span>${hasWarning ? "Edit Warn" : "Warn"}</span>
-          </button>
-          <button
-            type="button"
-            class="admin-action-btn ${blocked ? "is-unblock" : ""}"
-            data-action="block"
-            data-user-id="${escapeHtml(user.id)}"
-            title="${blocked ? "Unblock user" : "Block user"}"
-            aria-label="${blocked ? `Unblock ${user.username}` : `Block ${user.username}`}"
-          >
-            <img src="/assets/images/icon-ban-circle.png" alt="" class="admin-action-icon" aria-hidden="true">
-          </button>
+          ${renderModerationButtonsHtml(user)}
         </article>
       `;
     })
@@ -227,13 +237,13 @@ function renderUsersSection() {
 
 function renderWarnedSection() {
   if (!warnedListEl) return;
-  const warnedUsers = allUsers.filter((u) => Boolean(u.warningId));
+  const warnedUsers = allUsers.filter((u) => Boolean(u.warningId) || isUserBlocked(u));
 
   const totalPages = Math.max(1, Math.ceil(warnedUsers.length / WARNED_PAGE_SIZE));
   warnedPage = Math.min(Math.max(1, warnedPage), totalPages);
 
   if (warnedUsers.length === 0) {
-    warnedListEl.innerHTML = `<p class="admin-empty-state">No previously warned users.</p>`;
+    warnedListEl.innerHTML = `<p class="admin-empty-state">No previously warned or blocked users.</p>`;
     renderPagination(warnedPaginationEl, 1, 1, () => {});
     return;
   }
@@ -245,12 +255,16 @@ function renderWarnedSection() {
     .map((user) => {
       const profileHref = adminProfileHref(user.id);
       const blocked = isUserBlocked(user);
+      const safeName = escapeHtml(user.username);
       return `
-        <div class="warned-user-card ${blocked ? "is-blocked" : ""}">
-          <a href="${profileHref}" aria-label="View ${escapeHtml(user.username)}'s profile">
+        <div class="warned-user-card ${blocked ? "is-blocked" : ""}" data-user-id="${escapeHtml(user.id)}">
+          <a href="${profileHref}" aria-label="View ${safeName}'s profile">
             ${renderAvatarHtml(user)}
           </a>
-          <a href="${profileHref}" class="warned-user-name">${escapeHtml(user.username)}</a>
+          <a href="${profileHref}" class="warned-user-name" title="${safeName}">${safeName}</a>
+          <div class="warned-user-actions">
+            ${renderModerationButtonsHtml(user)}
+          </div>
         </div>
       `;
     })
@@ -508,6 +522,7 @@ async function loadAdminData() {
     supabaseClient
       .from("user_profiles")
       .select("id, username, avatar_url, role, created_at")
+      .neq("id", currentUser.id)
       .order("username", { ascending: true }),
     supabaseClient
       .from("reviews")
@@ -547,26 +562,28 @@ async function loadAdminData() {
     }
   }
 
-  allUsers = (profilesRes.data ?? []).map((p) => {
-    const stats = ratingStats.get(p.id) ?? { sum: 0, count: 0 };
-    const warn = latestWarningByUser.get(p.id) ?? null;
-    return {
-      id: p.id,
-      username: p.username || "User",
-      avatar_url: p.avatar_url || "",
-      role: p.role || "user",
-      avgRating: stats.count > 0 ? stats.sum / stats.count : 0,
-      reviewCount: stats.count,
-      warningId: warn?.id ?? null,
-      warningBody: warn?.body ?? "",
-    };
-  });
+  allUsers = (profilesRes.data ?? [])
+    .filter((p) => String(p.id) !== String(currentUser.id))
+    .map((p) => {
+      const stats = ratingStats.get(p.id) ?? { sum: 0, count: 0 };
+      const warn = latestWarningByUser.get(p.id) ?? null;
+      return {
+        id: p.id,
+        username: p.username || "User",
+        avatar_url: p.avatar_url || "",
+        role: p.role || "user",
+        avgRating: stats.count > 0 ? stats.sum / stats.count : 0,
+        reviewCount: stats.count,
+        warningId: warn?.id ?? null,
+        warningBody: warn?.body ?? "",
+      };
+    });
 
   renderUsersSection();
   renderWarnedSection();
 }
 
-usersListEl?.addEventListener("click", (e) => {
+function handleModerationClick(e) {
   const warnBtn = e.target.closest('[data-action="warn"]');
   if (warnBtn) {
     const target = allUsers.find((u) => String(u.id) === String(warnBtn.dataset.userId));
@@ -578,7 +595,10 @@ usersListEl?.addEventListener("click", (e) => {
   if (blockBtn) {
     handleBlockUser(blockBtn.dataset.userId, blockBtn);
   }
-});
+}
+
+usersListEl?.addEventListener("click", handleModerationClick);
+warnedListEl?.addEventListener("click", handleModerationClick);
 
 searchInputEl?.addEventListener("input", () => {
   usersPage = 1;
