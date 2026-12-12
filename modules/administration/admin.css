@@ -849,6 +849,7 @@
   color: var(--header-text-green);
 }
 
+#warning-modal .admin-warning-edit-btn,
 #warning-modal .admin-warning-delete-btn {
   display: inline-flex;
   align-items: center;
@@ -857,20 +858,37 @@
   height: 24px;
   padding: 0;
   border-radius: 999px;
-  border: 1px solid var(--glass-red-border);
-  background: var(--pink);
-  color: var(--dark-red);
   opacity: 0;
   pointer-events: none;
   cursor: pointer;
   transition: opacity 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
+#warning-modal .admin-warning-edit-btn {
+  border: 1px solid var(--button-border-dark-green);
+  background: var(--white);
+  color: var(--header-text-green);
+}
+
+#warning-modal .admin-warning-delete-btn {
+  border: 1px solid var(--glass-red-border);
+  background: var(--pink);
+  color: var(--dark-red);
+}
+
+#warning-modal .admin-warning-history-item:hover .admin-warning-edit-btn,
+#warning-modal .admin-warning-history-item:focus-within .admin-warning-edit-btn,
+#warning-modal .admin-warning-edit-btn:disabled,
 #warning-modal .admin-warning-history-item:hover .admin-warning-delete-btn,
 #warning-modal .admin-warning-history-item:focus-within .admin-warning-delete-btn,
 #warning-modal .admin-warning-delete-btn:disabled {
   opacity: 1;
   pointer-events: auto;
+}
+
+#warning-modal .admin-warning-edit-btn:hover:not(:disabled) {
+  background: var(--button-inside-light-green);
+  border-color: var(--full-button-normal-green);
 }
 
 #warning-modal .admin-warning-delete-btn:hover:not(:disabled) {
@@ -879,7 +897,76 @@
   color: var(--white);
 }
 
+#warning-modal .admin-warning-edit-btn:disabled,
 #warning-modal .admin-warning-delete-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#warning-modal .admin-warning-edit-textarea {
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--button-border-dark-green);
+  background: var(--accent-light-green);
+  color: var(--dark-grey);
+  font: inherit;
+  font-size: 0.85rem;
+  resize: vertical;
+  outline: none;
+  box-sizing: border-box;
+}
+
+#warning-modal .admin-warning-edit-textarea:focus {
+  border-color: var(--full-button-normal-green);
+  background: var(--white);
+}
+
+#warning-modal .admin-warning-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+#warning-modal .admin-warning-edit-cancel,
+#warning-modal .admin-warning-edit-save {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#warning-modal .admin-warning-edit-cancel {
+  border: 1px solid var(--button-border-dark-green);
+  background: var(--white);
+  color: var(--header-text-green);
+}
+
+#warning-modal .admin-warning-edit-cancel:hover:not(:disabled),
+#warning-modal .admin-warning-edit-cancel:focus-visible {
+  background: var(--accent-light-green);
+  border-color: var(--full-button-normal-green);
+  color: var(--dark-grey);
+}
+
+#warning-modal .admin-warning-edit-save {
+  border: 1px solid var(--full-button-normal-green);
+  background: var(--full-button-normal-green);
+  color: var(--white);
+}
+
+#warning-modal .admin-warning-edit-save:hover:not(:disabled),
+#warning-modal .admin-warning-edit-save:focus-visible {
+  background: var(--full-button-hover-dark-green);
+  border-color: var(--full-button-hover-dark-green);
+}
+
+#warning-modal .admin-warning-edit-cancel:disabled,
+#warning-modal .admin-warning-edit-save:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
