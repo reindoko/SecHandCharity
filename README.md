@@ -1,91 +1,33 @@
-# SecHandCharity
-Repo for final year mini project handled by Jere, Loh, Adam, Ivan.
+# Preloved - A Second-Hand Charity
+Software Engineering Diploma Final Year Project for Jeremiah, Loh, Adam, and Ivan.
+Website Link : https://sechandcharity.vercel.app
+GitHub Link : https://github.com/reindoko/SecHandCharity
 
 
-# Team, Please Take Note:
-## Github Branches
-- DO NOT TOUCH the "main" branch
-- Only work inside of your own branches thank you
-- Also only edit files within your own module folders, you may view outside files but no editing them
-- You will be informed if I need you to merge main into your branch for updates
+## Compatibility
+The live website should run on all Desktop browsers.
+Confirmed working : Firefox, Chrome, Google, Edge.
 
-## Database Information
-- You can find the tables and column names in the /database/schema.sql file
+The live website is NOT adapted for Mobile usage.
 
-## Naming Conventions
-File names: Use kebab-case for names.
-Example: "user-profile.html", "item-menu.html"
 
-HTML: kebab-case
-Example: "item-title-input"
-```html
-<input type="text" id="item-title-input"/>
-```
+## Getting Started
+Open the website and sign in through either a Google Account or by registering a valid email address.
+The website will send a verification email to the listed email address after registration.
+Upon confirming the verification email, you will be signed into the system directly.
 
-CSS: kebab-case
-Example: "card-title"
-```css
-.card-title {
-  font-size: 16px;
-  background-color: #f4f4f4;
-}
-```
 
-JavaScript: camelCase & UPPERCASE_SNAKE_CASE
-Example: "userEmail" / "DEFAULT_NAME"
-```js
-const userEmail = "xxx@gmail.com";
-const DEFAULT_NAME = "name";
-```
+## Additional Information
+The website uses HTML, CSS, JavaScript, and PostgreSQL.
+The database is using Supabase, https://supabase.com/
+The website is hosted on Vercel, https://vercel.com/
+Auth and API services are from Google Cloud Services, https://console.cloud.google.com
 
-SQL: snake_case
-Example: "item_listings"
-```sql
-CREATE TABLE item_listings (
-    listing_id UUID PRIMARY KEY,
-    item_title VARCHAR(250),
-    created_at TIMESTAMP
-);
-```
+Assets used for the system can be found at /assets/
+Database table schema can be found at /database/schema.sql
 
-## Indentation
-Use 2 spaces for indenting
-Example:
-```html
-<body>
-  <div>
-    <h1>Hello World</h1>
-  </div>
-</body>
-```
+All personal information stored within the system is protected by Supabase Auth and will not be used for any purposes other than for the website.
 
-## Template For HTML Files
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SecHandCharity</title>
 
-  <!-- Styling -->
-  <link rel="stylesheet" href="/assets/css/style.css">
-  <link rel="stylesheet" href="/assets/css/sidebar.css">
-</head>
-<body>
-  <!-- Remove this whole <div> if you don't need the sidebar on this page -->
-  <div class="app-layout">
-    <aside id="sidebar"></aside>
-    <main class="main-content">
-      <!-- Your page content goes here -->
-      <h1>This is index.html!</h1>
-      
-    </main>
-  </div>
-
-  <!-- Scripts -->
-  <script type="module" src="/assets/js/sidebar.js"></script>
-  <script type="module" src="/assets/js/script.js"></script>
-</body>
-</html>
-```
+## Contact
+Please report any issues with the website by opening a new Issue on this repository, thank you.
