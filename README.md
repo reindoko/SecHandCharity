@@ -17,6 +17,7 @@ The live website should run on all Desktop browsers.
 Open the website and sign in through either a Google Account or by registering a valid email address.
 </br> The website will send a verification email to the listed email address after registration.
 </br> Upon confirming the verification email, you will be signed into the system directly.
+</br> The website is a live website with a real database, no local setup needed to run it, everything works directly.
 </br> 
 </br> 
 ## Additional Information
