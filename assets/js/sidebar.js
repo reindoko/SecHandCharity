@@ -47,7 +47,7 @@ const SIDEBAR_TABS = [
   },
   {
     key: "saved",
-    label: "Saved Items",
+    label: "Favourites",
     href: "/modules/saved/saved.html",
     icon: SIDEBAR_ICONS.saved,
   },
