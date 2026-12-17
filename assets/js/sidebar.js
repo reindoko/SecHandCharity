@@ -1,7 +1,7 @@
 import { supabaseClient } from './supabase-client.js';
 
 const IMAGE_PATH = "/assets/images";
-const SUPPORT_EMAIL = "jeremiahlzh-sm25@student.tarc.edu.my";
+const SUPPORT_EMAIL = "adamyong1440@gmail.com";
 const LOGIN_PATH = "/modules/account/login.html";
 
 // Centralized icon paths so swapping icons later only requires editing here
